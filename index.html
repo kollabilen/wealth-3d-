@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>إمبراطورية الثروة والمزادات 3D | Ultimate Luxury Simulator</title>
+  <title>إمبراطورية الفنون والمزادات 3D | النسخة الكاملة</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Three.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <!-- خط كوفي وعصري Cairo -->
+  <!-- Cairo Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -36,30 +36,26 @@
       z-index: 1;
     }
     .glass-ultra {
-      background: rgba(15, 23, 42, 0.78);
+      background: rgba(15, 23, 42, 0.85);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(255, 255, 255, 0.12);
-      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.65);
     }
     .gold-shimmer {
       background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 50%, #fef08a 100%);
       color: #0f172a;
       box-shadow: 0 0 25px rgba(245, 158, 11, 0.45);
     }
+    .black-market-theme {
+      background: linear-gradient(135deg, #4c1d95 0%, #7e22ce 50%, #c084fc 100%);
+      color: #ffffff;
+      box-shadow: 0 0 25px rgba(168, 85, 247, 0.4);
+    }
     .custom-scroll::-webkit-scrollbar { width: 5px; }
     .custom-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
     .custom-scroll::-webkit-scrollbar-thumb { background: rgba(245, 158, 11, 0.5); border-radius: 6px; }
     
-    @keyframes hammerGavel {
-      0% { transform: rotate(0deg); }
-      30% { transform: rotate(-35deg); }
-      70% { transform: rotate(15deg); }
-      100% { transform: rotate(0deg); }
-    }
-    .gavel-hit {
-      animation: hammerGavel 0.35s ease-in-out;
-    }
     @keyframes floatCash {
       0% { opacity: 1; transform: translate(-50%, 0) scale(0.9); }
       100% { opacity: 0; transform: translate(-50%, -90px) scale(1.15); }
@@ -76,181 +72,237 @@
 </head>
 <body>
 
-  <!-- 3D Canvas Container -->
+  <!-- 3D Scene Viewport -->
   <div id="canvas-container"></div>
   <div id="popups-container"></div>
+  <div id="alarm-overlay" class="fixed inset-0 pointer-events-none z-20 bg-rose-600/0 transition-colors duration-200"></div>
 
   <!-- TOP BAR (HUD) -->
   <header class="fixed top-0 left-0 right-0 z-30 p-2 sm:p-4 pointer-events-none">
     <div class="max-w-7xl mx-auto flex items-center justify-between gap-3 pointer-events-auto">
-      <!-- Player Finances -->
-      <div class="glass-ultra rounded-2xl px-4 py-2.5 flex items-center gap-4 sm:gap-6 border border-amber-500/20">
-        <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-xl shadow-lg">💵</div>
+      <!-- Player Balances & Security -->
+      <div class="glass-ultra rounded-2xl px-3.5 py-2 flex items-center gap-3 sm:gap-6 border border-amber-500/20">
+        <!-- Cash -->
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-lg">💵</div>
           <div>
-            <div class="text-[10px] sm:text-xs text-slate-400 font-bold leading-tight">الرصيد النقدي</div>
-            <div id="hud-cash" class="text-base sm:text-xl font-black text-emerald-400 leading-tight">$15,000</div>
+            <div class="text-[10px] text-slate-400 font-bold leading-tight">الرصيد النقدي</div>
+            <div id="hud-cash" class="text-sm sm:text-lg font-black text-emerald-400 leading-tight">$50,000</div>
           </div>
         </div>
-        <div class="w-px h-8 bg-slate-700/60"></div>
-        <div class="flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-xl shadow-lg">👑</div>
+        <div class="w-px h-7 bg-slate-700/60"></div>
+        <!-- Net Worth -->
+        <div class="flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-lg">👑</div>
           <div>
-            <div class="text-[10px] sm:text-xs text-slate-400 font-bold leading-tight">صافي الثروة</div>
-            <div id="hud-networth" class="text-base sm:text-xl font-black text-amber-300 leading-tight">$15,000</div>
+            <div class="text-[10px] text-slate-400 font-bold leading-tight">صافي الثروة</div>
+            <div id="hud-networth" class="text-sm sm:text-lg font-black text-amber-300 leading-tight">$50,000</div>
           </div>
         </div>
-        <div class="hidden md:flex items-center gap-2.5">
-          <div class="w-10 h-10 rounded-xl bg-purple-500/20 border border-purple-400/40 flex items-center justify-center text-xl shadow-lg">🎨</div>
+        <div class="hidden md:block w-px h-7 bg-slate-700/60"></div>
+        <!-- Security & Detective Status -->
+        <div class="hidden md:flex items-center gap-2">
+          <div class="w-9 h-9 rounded-xl bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-lg">🛡️</div>
           <div>
-            <div class="text-[10px] text-slate-400 font-bold leading-tight">مقتنياتك الفنية</div>
-            <div id="hud-art-count" class="text-base font-black text-purple-300 leading-tight">0 لوحة</div>
+            <div class="text-[10px] text-slate-400 font-bold leading-tight">الحراسة & المحقق</div>
+            <div id="hud-sec-status" class="text-xs font-black text-rose-300 leading-tight">أمن 35% | محقق جاهز</div>
           </div>
         </div>
       </div>
 
-      <!-- Quick Actions -->
+      <!-- Quick Actions (Helicopter & Day/Night) -->
       <div class="glass-ultra rounded-2xl p-1.5 flex items-center gap-2">
-        <button onclick="toggleDayNight()" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-lg transition" title="تبديل وضع النهار/الليل">
-          <span id="day-icon">🌙</span>
+        <button onclick="escapeViaHeli()" class="px-3 py-1.5 rounded-xl bg-amber-500/30 hover:bg-amber-500/50 border border-amber-400/40 text-xs font-black text-amber-300 flex items-center gap-1.5 transition">
+          <span>🚁</span><span>هروب جوي</span>
         </button>
-        <button onclick="resetGame()" class="px-3 py-2 rounded-xl bg-rose-900/40 hover:bg-rose-900/70 border border-rose-500/30 text-xs font-bold text-rose-300 transition">
-          تصفير
+        <button onclick="toggleDayNight()" class="w-9 h-9 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-base transition" title="تبديل النهار والليل">
+          <span id="day-icon">🌙</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- Control Guidance Overlay -->
+  <!-- Control HUD Tip -->
   <div class="fixed bottom-24 left-4 z-20 hidden md:flex items-center gap-3 glass-ultra px-4 py-2 rounded-2xl text-xs text-slate-300 pointer-events-none">
-    <span>🎮 حركة الشخصية: <kbd class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-bold border border-slate-700">W A S D</kbd></span>
+    <span>🎮 التحرك: <kbd class="px-2 py-0.5 rounded bg-slate-800 text-amber-300 font-bold border border-slate-700">W A S D</kbd></span>
     <span class="text-slate-600">•</span>
-    <span>🖱️ اسحب لتدوير الكاميرا بزاوية 360°</span>
+    <span>🖱️ اسحب لتدوير الكاميرا 360°</span>
   </div>
 
   <!-- Teleport Fast Travel Bar -->
-  <div class="fixed top-24 right-4 z-20 flex flex-col gap-2">
-    <div class="glass-ultra rounded-2xl p-2 flex flex-col gap-1.5 text-xs font-bold w-32">
-      <div class="text-[10px] text-amber-400 text-center uppercase tracking-wider mb-1">انتقال سريع</div>
-      <button onclick="teleportHero(0, 0)" class="p-2 rounded-xl bg-slate-800/80 hover:bg-amber-500/20 text-right flex items-center gap-2 transition">
-        <span>🏛️</span><span>الساحة</span>
+  <div class="fixed top-20 right-4 z-20 flex flex-col gap-1.5">
+    <div class="glass-ultra rounded-2xl p-2 flex flex-col gap-1 text-xs font-bold w-28">
+      <div class="text-[10px] text-amber-400 text-center uppercase tracking-wider mb-0.5">انتقال سريع</div>
+      <button onclick="teleportHero(0, 0)" class="p-1.5 rounded-xl bg-slate-800/80 hover:bg-amber-500/20 text-right flex items-center gap-1.5 transition">
+        <span>🏛️</span><span>الميدان</span>
       </button>
-      <button onclick="teleportHero(-22, -18)" class="p-2 rounded-xl bg-slate-800/80 hover:bg-amber-500/20 text-right flex items-center gap-2 transition">
+      <button onclick="teleportHero(-22, -18)" class="p-1.5 rounded-xl bg-slate-800/80 hover:bg-amber-500/20 text-right flex items-center gap-1.5 transition">
         <span>🎨</span><span>المزاد</span>
       </button>
-      <button onclick="teleportHero(24, 16)" class="p-2 rounded-xl bg-slate-800/80 hover:bg-amber-500/20 text-right flex items-center gap-2 transition">
-        <span>🏙️</span><span>الأبراج</span>
+      <button onclick="teleportHero(25, -25)" class="p-1.5 rounded-xl bg-slate-800/80 hover:bg-amber-500/20 text-right flex items-center gap-1.5 transition">
+        <span>🚁</span><span>المهبط</span>
       </button>
     </div>
   </div>
 
   <!-- MAIN BOTTOM INTERFACE TABS -->
   <section class="fixed bottom-3 left-3 right-3 z-30 max-w-4xl mx-auto">
-    <!-- Active Drawer Panel -->
-    <div id="drawer-panel" class="glass-ultra rounded-3xl p-4 sm:p-5 mb-2 max-h-[50vh] overflow-y-auto custom-scroll hidden border border-amber-500/20 shadow-2xl">
+    <div id="drawer-panel" class="glass-ultra rounded-3xl p-4 sm:p-5 mb-2 max-h-[54vh] overflow-y-auto custom-scroll hidden border border-amber-500/20 shadow-2xl">
       
       <!-- 1. LIVE ART AUCTION TAB -->
       <div id="tab-auction" class="drawer-content hidden">
-        <div class="flex flex-col md:flex-row gap-5 items-center">
-          <!-- Painting Preview & Stage -->
+        <div class="flex flex-col md:flex-row gap-4 items-center">
           <div class="w-full md:w-1/2 flex flex-col items-center text-center">
-            <div class="relative p-3 rounded-2xl bg-gradient-to-br from-amber-700/40 via-yellow-600/20 to-amber-900/50 border-4 border-amber-500/80 shadow-2xl">
-              <canvas id="auction-canvas" width="280" height="200" class="rounded-xl shadow-inner bg-black"></canvas>
-              <div id="auction-timer-badge" class="absolute top-5 right-5 px-3 py-1 rounded-full bg-rose-600 text-white text-xs font-black shadow-lg animate-pulse">
-                ⏱️ متبقي: <span id="auction-timer">15</span>ث
+            <div class="relative p-2.5 rounded-2xl bg-gradient-to-br from-amber-700/40 via-yellow-600/20 to-amber-900/50 border-4 border-amber-500/80 shadow-2xl">
+              <canvas id="auction-canvas" width="280" height="185" class="rounded-xl shadow-inner bg-black"></canvas>
+              <div id="auction-timer-badge" class="absolute top-4 right-4 px-2.5 py-0.5 rounded-full bg-rose-600 text-white text-xs font-black shadow-lg animate-pulse">
+                ⏱️ <span id="auction-timer">15</span>ث
               </div>
             </div>
-            <h3 id="art-title" class="text-lg font-black text-amber-300 mt-2">لوحة: أسرار الموناليزا الرقمية</h3>
-            <p id="art-author" class="text-xs text-slate-400">الرسام العالمي: ليوناردو دافنشي (نسخة حصرية)</p>
+            <h3 id="art-title" class="text-base font-black text-amber-300 mt-2">لوحة: موناليزا الميتافيرس</h3>
+            <p id="art-author" class="text-[11px] text-slate-400">الرسام: ليوناردو دافنشي</p>
           </div>
 
-          <!-- Bidding War Control -->
-          <div class="w-full md:w-1/2 flex flex-col gap-3">
+          <div class="w-full md:w-1/2 flex flex-col gap-2.5">
             <div class="glass-ultra p-3 rounded-2xl flex items-center justify-between border border-slate-700">
               <div>
-                <span class="text-[11px] text-slate-400 font-bold block">أعلى مزايدة حالية</span>
-                <span id="current-bid-val" class="text-2xl font-black text-emerald-400">$24,000</span>
+                <span class="text-[10px] text-slate-400 font-bold block">أعلى مزايدة حالية</span>
+                <span id="current-bid-val" class="text-xl font-black text-emerald-400">$20,000</span>
               </div>
               <div class="text-left">
-                <span class="text-[11px] text-slate-400 font-bold block">المزايد المتصدر</span>
-                <span id="current-bidder" class="text-xs font-black text-amber-300 px-2 py-1 rounded-lg bg-amber-500/20">الملياردير فيكتور</span>
+                <span class="text-[10px] text-slate-400 font-bold block">المتصدر</span>
+                <span id="current-bidder" class="text-xs font-black text-amber-300 px-2 py-1 rounded-lg bg-amber-500/20">الملياردير ريتشارد</span>
               </div>
             </div>
 
-            <!-- Bidding Action Buttons -->
             <div class="grid grid-cols-2 gap-2">
-              <button onclick="placeBid(1000)" class="gold-shimmer p-3 rounded-xl font-black text-sm flex items-center justify-center gap-1 active:scale-95 transition">
-                <span>🔨 +$1,000</span>
+              <button onclick="placeBid(2000)" class="gold-shimmer p-2.5 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1 active:scale-95 transition">
+                <span>🔨 +$2,000</span>
               </button>
-              <button onclick="placeBid(5000)" class="gold-shimmer p-3 rounded-xl font-black text-sm flex items-center justify-center gap-1 active:scale-95 transition">
-                <span>💥 +$5,000</span>
+              <button onclick="placeBid(8000)" class="gold-shimmer p-2.5 rounded-xl font-black text-xs sm:text-sm flex items-center justify-center gap-1 active:scale-95 transition">
+                <span>💥 +$8,000</span>
               </button>
             </div>
 
-            <div id="auction-feed" class="h-20 overflow-y-auto text-xs space-y-1 p-2 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-300 custom-scroll">
-              <div class="text-amber-400 font-bold">📢 انطلق المزاد للتو! تفضل بتقديم عرضك.</div>
+            <div id="auction-feed" class="h-16 overflow-y-auto text-[11px] space-y-1 p-2 rounded-xl bg-slate-900/80 border border-slate-800 text-slate-300 custom-scroll">
+              <div class="text-amber-400 font-bold">📢 انطلق المزاد! شارك بتقديم عروضك الآن.</div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- 2. MY GALLERY TAB -->
-      <div id="tab-gallery" class="drawer-content hidden">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-lg font-black text-purple-300">🏛️ معرض مقتنياتك الفنية الفاخرة</h3>
-          <span class="text-xs text-slate-400">اللوحات ترتفع قيمتها مع مرور الوقت!</span>
-        </div>
-        <div id="my-paintings-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-          <!-- Populated via JS -->
-        </div>
-      </div>
-
-      <!-- 3. REAL ESTATE TAB -->
-      <div id="tab-estates" class="drawer-content hidden">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-lg font-black text-emerald-300">🏙️ الاستثمار العقاري والأبراج</h3>
-          <span class="text-xs text-emerald-400 font-bold">توليد أرباح سلبية تلقائية كل ثانية</span>
-        </div>
-        <div id="estates-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-          <!-- Populated via JS -->
-        </div>
-      </div>
-
-      <!-- 4. BUSINESS & CAREER TAB -->
-      <div id="tab-business" class="drawer-content hidden">
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 p-2">
+      <!-- 2. BLACK MARKET AUCTION TAB (NEW!) -->
+      <div id="tab-blackmarket" class="drawer-content hidden">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-purple-500/30">
           <div>
-            <h3 class="text-lg font-black text-white">💼 عقد صفقات الاستثمار الفوري</h3>
-            <p class="text-xs text-slate-300 mt-1">اضغط لإنجاز جولات استثمارية ضخمة والحصول على سيولة للمزاد!</p>
+            <h3 class="text-base sm:text-lg font-black text-purple-300 flex items-center gap-2">
+              <span>🕶️</span> مزادات السوق السوداء السرية
+            </h3>
+            <p class="text-xs text-slate-400">تحف مهربة وآثار نادرة بأسعار خيالية وأرباح مضاعفة، لكن احذر المداهمات!</p>
           </div>
-          <button onclick="executeDeal(event)" class="gold-shimmer px-8 py-4 rounded-2xl font-black text-lg active:scale-95 transition shadow-2xl flex items-center gap-2">
-            <span>🤝 إبرام صفقة سريعة</span>
-            <span class="text-xs px-2 py-0.5 rounded-full bg-slate-900 text-amber-300">+$2,500</span>
+          <span class="text-xs px-2.5 py-1 rounded-full bg-purple-900/70 border border-purple-500/50 text-purple-200 font-bold animate-pulse">سري للغاية ⚠️</span>
+        </div>
+        <div id="black-market-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+          <!-- Populated via JS -->
+        </div>
+      </div>
+
+      <!-- 3. PRIVATE INVESTIGATOR TAB (NEW!) -->
+      <div id="tab-detective" class="drawer-content hidden">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-700">
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-amber-300 flex items-center gap-2">
+              <span>🕵️‍♂️</span> مكتب التحقيقات والتحريات الفنية
+            </h3>
+            <p class="text-xs text-slate-400">استأجر أفضل المحققين الدوليين لحماية استثماراتك واستعادة اللوحات وتتبع المنافسين.</p>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <!-- Detective Missions -->
+          <div class="glass-ultra p-3 rounded-2xl border border-slate-700 flex flex-col justify-between">
+            <div>
+              <div class="text-2xl mb-1">🔍</div>
+              <h4 class="font-bold text-sm text-slate-200">فحص وتوثيق أصالة اللوحة</h4>
+              <p class="text-[11px] text-slate-400 mt-1">يكشف ما إذا كانت اللوحة المعروضة بالمزاد أصلية أم مزيفة لتتجنب الخسارة.</p>
+            </div>
+            <button onclick="runDetectiveAction('verify')" class="mt-3 gold-shimmer py-2 rounded-xl text-xs font-black">
+              توظيف الفحص ($5,000)
+            </button>
+          </div>
+
+          <div class="glass-ultra p-3 rounded-2xl border border-slate-700 flex flex-col justify-between">
+            <div>
+              <div class="text-2xl mb-1">🕵️</div>
+              <h4 class="font-bold text-sm text-slate-200">التجسس على كبار المزايدين</h4>
+              <p class="text-[11px] text-slate-400 mt-1">معرفة الحد الأقصى لميزانية المنافس في المزاد لتفوز به بأقل سعر ممكن.</p>
+            </div>
+            <button onclick="runDetectiveAction('spy')" class="mt-3 gold-shimmer py-2 rounded-xl text-xs font-black">
+              بدء التجسس ($8,000)
+            </button>
+          </div>
+
+          <div class="glass-ultra p-3 rounded-2xl border border-slate-700 flex flex-col justify-between">
+            <div>
+              <div class="text-2xl mb-1">🚨</div>
+              <h4 class="font-bold text-sm text-slate-200">تتبع واسترداد اللوحات المسروقة</h4>
+              <p class="text-[11px] text-slate-400 mt-1">مداهمة مخابئ اللصوص وإعادة أي لوحة فنية مسروقة إلى متحفك فوراً.</p>
+            </div>
+            <button onclick="runDetectiveAction('recover')" class="mt-3 gold-shimmer py-2 rounded-xl text-xs font-black">
+              مهمة الاسترداد ($15,000)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. SECURITY SYSTEM TAB -->
+      <div id="tab-security" class="drawer-content hidden">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-700">
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-rose-400 flex items-center gap-2">
+              <span>🛡️</span> منظومة الحراسة والأمن الميداني
+            </h3>
+            <p class="text-xs text-slate-400">عزز تحصينات المتحف للحد من محاولات السطو والتهريب.</p>
+          </div>
+          <button onclick="triggerHeistAttempt()" class="px-3 py-1.5 rounded-xl bg-rose-600/30 hover:bg-rose-600/50 border border-rose-500/40 text-xs font-bold text-rose-200 transition">
+            🚨 اختبار الدفاعات
           </button>
         </div>
+        <div id="security-upgrades-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+
+      <!-- 5. MY GALLERY TAB -->
+      <div id="tab-gallery" class="drawer-content hidden">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base sm:text-lg font-black text-purple-300">🏛️ متحف مقتنياتك الفنية</h3>
+          <span class="text-xs text-slate-400">يمكنك إعادة بيع اللوحات لاحقاً بأرباح قياسية</span>
+        </div>
+        <div id="my-paintings-list" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
       </div>
 
     </div>
 
     <!-- Navigation Tab Buttons -->
-    <nav class="glass-ultra rounded-2xl p-2 flex items-center justify-between gap-2 border border-slate-700/80">
-      <button onclick="switchTab('auction')" data-tab="auction" class="tab-btn flex-1 py-3 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition text-slate-300 hover:bg-amber-500/20">
-        <span>🎨</span><span>المزاد الحي</span>
+    <nav class="glass-ultra rounded-2xl p-1.5 flex items-center justify-between gap-1.5 border border-slate-700/80">
+      <button onclick="switchTab('auction')" data-tab="auction" class="tab-btn flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1 transition text-slate-300 hover:bg-amber-500/20">
+        <span>🎨</span><span>المزاد</span>
       </button>
-      <button onclick="switchTab('gallery')" data-tab="gallery" class="tab-btn flex-1 py-3 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition text-slate-300 hover:bg-purple-500/20">
-        <span>🖼️</span><span>متحفي</span>
+      <button onclick="switchTab('blackmarket')" data-tab="blackmarket" class="tab-btn flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1 transition text-purple-400 hover:bg-purple-500/20">
+        <span>🕶️</span><span>السوق السوداء</span>
       </button>
-      <button onclick="switchTab('estates')" data-tab="estates" class="tab-btn flex-1 py-3 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition text-slate-300 hover:bg-emerald-500/20">
-        <span>🏙️</span><span>العقارات</span>
+      <button onclick="switchTab('detective')" data-tab="detective" class="tab-btn flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1 transition text-amber-300 hover:bg-amber-500/20">
+        <span>🕵️</span><span>المحقق</span>
       </button>
-      <button onclick="switchTab('business')" data-tab="business" class="tab-btn flex-1 py-3 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1.5 transition text-slate-300 hover:bg-sky-500/20">
-        <span>💼</span><span>الصفقات</span>
+      <button onclick="switchTab('security')" data-tab="security" class="tab-btn flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1 transition text-rose-400 hover:bg-rose-500/20">
+        <span>🛡️</span><span>الأمن</span>
       </button>
-      <button id="btn-close-drawer" onclick="closeDrawer()" class="hidden px-3 py-3 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition">✖</button>
+      <button onclick="switchTab('gallery')" data-tab="gallery" class="tab-btn flex-1 py-2.5 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1 transition text-slate-300 hover:bg-purple-500/20">
+        <span>🖼️</span><span>المعرض</span>
+      </button>
+      <button id="btn-close-drawer" onclick="closeDrawer()" class="hidden px-2.5 py-2.5 rounded-xl bg-slate-800 text-slate-400 hover:text-white transition">✖</button>
     </nav>
   </section>
 
-  <!-- JAVASCRIPT GAME ENGINE -->
+  <!-- JAVASCRIPT GAME LOGIC & 3D ENGINE -->
   <script>
     /*************************************************************************
      * 1. AUDIO SYNTHESIZER (Web Audio API)
@@ -281,452 +333,469 @@
       },
       cash() {
         this.playTone(880, 'triangle', 0.15, 0.2);
-        setTimeout(() => this.playTone(1320, 'sine', 0.3, 0.18), 80);
+        setTimeout(() => this.playTone(1320, 'sine', 0.25, 0.18), 80);
       },
-      hammer() {
-        this.playTone(180, 'square', 0.18, 0.3);
-        this.playTone(90, 'sawtooth', 0.25, 0.4);
+      heliRotor() {
+        this.init();
+        if (!this.ctx) return;
+        for (let i = 0; i < 4; i++) {
+          setTimeout(() => this.playTone(70, 'sawtooth', 0.08, 0.25), i * 110);
+        }
       },
-      bid() {
-        this.playTone(523.25, 'sine', 0.12, 0.2);
-        setTimeout(() => this.playTone(659.25, 'triangle', 0.18, 0.2), 60);
+      alarmSiren() {
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          const now = this.ctx.currentTime;
+          osc.frequency.setValueAtTime(600, now);
+          osc.frequency.linearRampToValueAtTime(1200, now + 0.35);
+          osc.frequency.linearRampToValueAtTime(600, now + 0.7);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.linearRampToValueAtTime(0.001, now + 1.2);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(now + 1.2);
+        } catch(e) {}
       }
     };
 
     /*************************************************************************
-     * 2. STATE & ART AUCTION CATALOG
+     * 2. GAME STATE & DATA
      *************************************************************************/
-    const ART_PIECES = [
-      { id: 'mona', title: 'موناليزا الميتافيرس', author: 'ليوناردو دافنشي', startPrice: 15000, theme: 'portrait', palette: ['#1e293b', '#d97706', '#0f172a'] },
-      { id: 'starry', title: 'ليلة النجوم الفائقة', author: 'فينسنت فان غوخ', startPrice: 35000, theme: 'vortex', palette: ['#1e3a8a', '#fbbf24', '#38bdf8'] },
-      { id: 'scream', title: 'صرخة السيليكون', author: 'إدفارد مونك', startPrice: 50000, theme: 'sunset', palette: ['#ea580c', '#7c2d12', '#facc15'] },
-      { id: 'golden', title: 'قبلة الذهب الخالص', author: 'غوستاف كليمت', startPrice: 90000, theme: 'mosaic', palette: ['#f59e0b', '#eab308', '#78350f'] },
-      { id: 'solitude', title: 'تأملات الذكاء الاصطناعي', author: 'أنتوني نيو', startPrice: 160000, theme: 'cyber', palette: ['#06b6d4', '#ec4899', '#8b5cf6'] }
+    const REGULAR_ART = [
+      { id: 'mona', title: 'موناليزا الميتافيرس', author: 'ليوناردو دافنشي', startPrice: 20000, theme: 'portrait', palette: ['#1e293b', '#d97706', '#0f172a'] },
+      { id: 'starry', title: 'ليلة النجوم الفائقة', author: 'فينسنت فان غوخ', startPrice: 42000, theme: 'vortex', palette: ['#1e3a8a', '#fbbf24', '#38bdf8'] },
+      { id: 'scream', title: 'صرخة السيليكون', author: 'إدفارد مونك', startPrice: 65000, theme: 'sunset', palette: ['#ea580c', '#7c2d12', '#facc15'] }
     ];
 
-    const REAL_ESTATE = [
-      { id: 'luxury_apt', name: 'بنتهاوس الأفق', cost: 25000, income: 80, icon: '🏙️', desc: 'شقة فاخرة تطل على البحر.' },
-      { id: 'modern_gallery', name: 'جاليري الفنون الدولي', cost: 70000, income: 280, icon: '🏛️', desc: 'متحف خاص بك لاستعراض وتأجير اللوحات.' },
-      { id: 'corp_tower', name: 'ناطحة السحاب العالمية', cost: 250000, income: 1200, icon: '🏢', desc: 'برج تجاري يعج بالشركات العالمية.' }
+    const BLACK_MARKET_ART = [
+      { id: 'pharaoh_mask', title: 'قناع الفرعون المفقود', origin: 'الآثار الملكية', cost: 75000, value: 160000, risk: 'متوسط' },
+      { id: 'cypher_scroll', title: 'مخطوطة الرموز المجهولة', origin: 'أرشيف سري', cost: 120000, value: 280000, risk: 'عالي' },
+      { id: 'diamond_skull', title: 'الجمجمة الماسية الإمبراطورية', origin: 'خزينة البندقية', cost: 240000, value: 550000, risk: 'شديد الخطورة' }
+    ];
+
+    const SECURITY_UPGRADES = [
+      { id: 'guards', name: 'حراس النخبة المدربون', icon: '👮', cost: 12000, defense: 25, desc: 'دوريات مسلحة على مدار 24 ساعة حول المتحف.' },
+      { id: 'lasers', name: 'شبكة الليزر الحركية', icon: '🚨', cost: 22000, defense: 25, desc: 'أشعة أمنية متقاطعة تغطي صالات العرض.' },
+      { id: 'vault', name: 'خزينة التيتانيوم المصفحة', icon: '🔐', cost: 60000, defense: 30, desc: 'حماية قصوى للقطع النادرة تمنع السرقة تماماً.' }
     ];
 
     let gameState = {
-      cash: 25000,
+      cash: 50000,
       ownedPaintings: [],
-      ownedProperties: {},
+      ownedSecurity: {},
       isNight: false,
+      stolenPaintings: [],
       currentAuction: {
-        item: ART_PIECES[0],
-        currentBid: ART_PIECES[0].startPrice,
-        highestBidder: 'الملك فاروق',
-        timer: 18,
+        item: REGULAR_ART[0],
+        currentBid: REGULAR_ART[0].startPrice,
+        highestBidder: 'الملياردير ريتشارد',
+        timer: 16,
         active: true
       }
     };
 
     /*************************************************************************
-     * 3. THREE.JS PHOTOREALISTIC CITY & HERO
+     * 3. THREE.JS 3D WORLD (CITY, HELICOPTER & CHARACTER)
      *************************************************************************/
     let scene, camera, renderer, clock;
-    let heroGroup, heroLegL, heroLegR, heroArmL, heroArmR, heroHead;
-    let cityObjects = [];
-    let sunLight, hemiLight, ambientLight;
+    let heroGroup, heroLegL, heroLegR, heroArmL, heroArmR;
+    let heliMesh, heliRotor;
+    let sunLight, hemiLight;
     const moveInput = { fwd: 0, bwd: 0, lft: 0, rgt: 0 };
     let cameraAngle = { yaw: 0, pitch: 0.35, distance: 18 };
     let isDragging = false, prevMousePos = { x: 0, y: 0 };
 
-    // Procedural Facade Canvas Generator for Realistic Skyscrapers
-    function createSkyscraperTexture(type = 'glass', isNight = false) {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 1024;
-      const ctx = canvas.getContext('2d');
-
-      if (type === 'glass') {
-        // High-end glass curtain wall with reflection gradient
-        const grad = ctx.createLinearGradient(0, 0, 512, 1024);
-        grad.addColorStop(0, isNight ? '#091322' : '#2b4f6e');
-        grad.addColorStop(0.5, isNight ? '#050b14' : '#1e3852');
-        grad.addColorStop(1, isNight ? '#020509' : '#142536');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, 512, 1024);
-
-        // Glass grid panels & glowing offices
-        const cols = 8;
-        const rows = 24;
-        const w = 512 / cols;
-        const h = 1024 / rows;
-
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
-            ctx.lineWidth = 2;
-            ctx.strokeRect(c * w, r * h, w, h);
-
-            // Random lit windows
-            if (isNight && Math.random() > 0.45) {
-              const lum = Math.random();
-              ctx.fillStyle = lum > 0.3 ? 'rgba(254, 240, 138, 0.85)' : 'rgba(186, 230, 253, 0.7)';
-              ctx.fillRect(c * w + 4, r * h + 4, w - 8, h - 8);
-            } else if (!isNight && Math.random() > 0.8) {
-              ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
-              ctx.fillRect(c * w + 2, r * h + 2, w - 4, h - 4);
-            }
-          }
-        }
-      } else {
-        // Concrete & Stone Architecture Texture
-        ctx.fillStyle = isNight ? '#1e293b' : '#64748b';
-        ctx.fillRect(0, 0, 512, 1024);
-        const rows = 18;
-        const cols = 6;
-        const w = 512 / cols;
-        const h = 1024 / rows;
-
-        for (let r = 0; r < rows; r++) {
-          for (let c = 0; c < cols; c++) {
-            ctx.fillStyle = isNight ? '#0f172a' : '#334155';
-            ctx.fillRect(c * w + 12, r * h + 10, w - 24, h - 20);
-
-            if (isNight && Math.random() > 0.5) {
-              ctx.fillStyle = 'rgba(251, 191, 36, 0.85)';
-              ctx.fillRect(c * w + 16, r * h + 14, w - 32, h - 28);
-            }
-          }
-        }
-      }
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      return tex;
-    }
-
-    // Asphalt Street Texture Generator
-    function createStreetTexture() {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512;
-      canvas.height = 512;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#111827';
-      ctx.fillRect(0, 0, 512, 512);
-
-      // Asphalt Grain
-      for (let i = 0; i < 4000; i++) {
-        ctx.fillStyle = Math.random() > 0.5 ? '#1f2937' : '#030712';
-        ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
-      }
-
-      // Yellow Road Strips
-      ctx.fillStyle = '#f59e0b';
-      for (let y = 30; y < 512; y += 80) {
-        ctx.fillRect(250, y, 12, 45);
-      }
-
-      const tex = new THREE.CanvasTexture(canvas);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.wrapT = THREE.RepeatWrapping;
-      tex.repeat.set(4, 4);
-      return tex;
-    }
-
-    function initThreeScene() {
+    function init3D() {
       const container = document.getElementById('canvas-container');
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x0a1120);
       scene.fog = new THREE.FogExp2(0x0a1120, 0.015);
 
-      camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 300);
-      clock = new THREE.Clock();
-
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+      camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.5, 500);
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-      renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.1;
       container.appendChild(renderer.domElement);
 
-      // Lights
-      ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
-      scene.add(ambientLight);
+      clock = new THREE.Clock();
 
-      hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.5);
+      // Lights
+      hemiLight = new THREE.HemisphereLight(0xffffff, 0x1e293b, 0.6);
       scene.add(hemiLight);
 
-      sunLight = new THREE.DirectionalLight(0xfffaed, 1.4);
-      sunLight.position.set(45, 75, 40);
+      sunLight = new THREE.DirectionalLight(0xfffaed, 1.2);
+      sunLight.position.set(40, 60, 30);
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.width = 2048;
       sunLight.shadow.mapSize.height = 2048;
-      sunLight.shadow.bias = -0.0001;
       scene.add(sunLight);
 
-      buildCityEnvironment();
-      createRealisticHero();
+      buildGround();
+      buildCity();
+      buildHelipadAndHelicopter();
+      buildHero();
 
-      // Mouse Orbit Controls
-      window.addEventListener('mousedown', (e) => {
-        if (e.target.closest('header, nav, #drawer-panel')) return;
-        isDragging = true;
-        prevMousePos = { x: e.clientX, y: e.clientY };
-      });
-      window.addEventListener('mousemove', (e) => {
-        if (!isDragging) return;
-        const dx = e.clientX - prevMousePos.x;
-        const dy = e.clientY - prevMousePos.y;
-        cameraAngle.yaw -= dx * 0.006;
-        cameraAngle.pitch = Math.max(0.1, Math.min(1.2, cameraAngle.pitch - dy * 0.004));
-        prevMousePos = { x: e.clientX, y: e.clientY };
-      });
-      window.addEventListener('mouseup', () => isDragging = false);
-
-      // Keyboard
-      window.addEventListener('keydown', (e) => handleKey(e.code, 1));
-      window.addEventListener('keyup', (e) => handleKey(e.code, 0));
       window.addEventListener('resize', onWindowResize);
-
-      animateLoop();
+      setupControls();
+      animate();
     }
 
-    function handleKey(code, val) {
-      if (code === 'KeyW' || code === 'ArrowUp') moveInput.fwd = val;
-      if (code === 'KeyS' || code === 'ArrowDown') moveInput.bwd = val;
-      if (code === 'KeyA' || code === 'ArrowLeft') moveInput.lft = val;
-      if (code === 'KeyD' || code === 'ArrowRight') moveInput.rgt = val;
-    }
-
-    function buildCityEnvironment() {
-      // Ground plane
-      const groundGeo = new THREE.PlaneGeometry(300, 300);
-      const groundMat = new THREE.MeshStandardMaterial({
-        map: createStreetTexture(),
-        roughness: 0.85,
-        metalness: 0.15
-      });
+    function buildGround() {
+      const groundGeo = new THREE.PlaneGeometry(160, 160);
+      const groundMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85 });
       const ground = new THREE.Mesh(groundGeo, groundMat);
       ground.rotation.x = -Math.PI / 2;
       ground.receiveShadow = true;
       scene.add(ground);
+    }
 
-      // Buildings Distribution with Realistic Heights and Detailed Facades
-      const glassTex = createSkyscraperTexture('glass', false);
-      const stoneTex = createSkyscraperTexture('stone', false);
-
-      const buildingData = [
-        { x: -35, z: -35, w: 14, d: 14, h: 48, type: 'glass', color: 0x38bdf8 },
-        { x: -18, z: -40, w: 16, d: 14, h: 62, type: 'stone', color: 0xe2e8f0 },
-        { x: 18, z: -38, w: 15, d: 15, h: 54, type: 'glass', color: 0x818cf8 },
-        { x: 38, z: -30, w: 16, d: 18, h: 72, type: 'glass', color: 0xfacc15 },
-
-        // Art Auction Grand Palace
-        { x: -28, z: 10, w: 22, d: 20, h: 22, type: 'stone', color: 0xfef08a, isAuctionHouse: true },
-
-        { x: 32, z: 12, w: 18, d: 18, h: 50, type: 'stone', color: 0xcbd5e1 },
-        { x: -35, z: 38, w: 16, d: 16, h: 40, type: 'glass', color: 0x6ee7b7 },
-        { x: 32, z: 38, w: 15, d: 15, h: 65, type: 'glass', color: 0x38bdf8 }
-      ];
-
-      buildingData.forEach((b) => {
-        const tex = b.type === 'glass' ? glassTex : stoneTex;
+    function buildCity() {
+      // Modern Skyscrapers
+      for (let i = 0; i < 22; i++) {
+        const h = 25 + Math.random() * 35;
+        const w = 8 + Math.random() * 6;
+        const d = 8 + Math.random() * 6;
+        const geo = new THREE.BoxGeometry(w, h, d);
         const mat = new THREE.MeshStandardMaterial({
-          map: tex,
-          roughness: b.type === 'glass' ? 0.2 : 0.8,
-          metalness: b.type === 'glass' ? 0.85 : 0.1,
-          color: b.color
+          color: Math.random() > 0.5 ? 0x1e293b : 0x0f2744,
+          roughness: 0.2,
+          metalness: 0.7
         });
-
-        const geo = new THREE.BoxGeometry(b.w, b.h, b.d);
-        const mesh = new THREE.Mesh(geo, mat);
-        mesh.position.set(b.x, b.h / 2, b.z);
-        mesh.castShadow = true;
-        mesh.receiveShadow = true;
-        scene.add(mesh);
-        cityObjects.push(mesh);
-
-        // Architectural Roof Details (Antenna / AC unit)
-        const roofGeo = new THREE.BoxGeometry(b.w * 0.6, 2.5, b.d * 0.6);
-        const roofMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
-        const roof = new THREE.Mesh(roofGeo, roofMat);
-        roof.position.set(b.x, b.h + 1.25, b.z);
-        scene.add(roof);
-
-        if (b.isAuctionHouse) {
-          // Gilded Entrance Columns for Auction Hall
-          const bannerGeo = new THREE.BoxGeometry(12, 3, 1);
-          const bannerMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.8, roughness: 0.3 });
-          const banner = new THREE.Mesh(bannerGeo, bannerMat);
-          banner.position.set(b.x, 14, b.z + b.d / 2 + 0.6);
-          scene.add(banner);
+        const building = new THREE.Mesh(geo, mat);
+        const x = (Math.random() - 0.5) * 120;
+        const z = (Math.random() - 0.5) * 120;
+        if (Math.abs(x) > 15 || Math.abs(z) > 15) {
+          building.position.set(x, h / 2, z);
+          building.castShadow = true;
+          building.receiveShadow = true;
+          scene.add(building);
         }
-      });
-
-      // Street Lanterns
-      for (let z = -60; z <= 60; z += 30) {
-        createStreetLight(-8, z);
-        createStreetLight(8, z);
       }
+
+      // Grand Auction Palace
+      const palaceGeo = new THREE.BoxGeometry(16, 9, 14);
+      const palaceMat = new THREE.MeshStandardMaterial({ color: 0x312e81, roughness: 0.4, metalness: 0.3 });
+      const palace = new THREE.Mesh(palaceGeo, palaceMat);
+      palace.position.set(-22, 4.5, -18);
+      palace.castShadow = true;
+      scene.add(palace);
     }
 
-    function createStreetLight(x, z) {
-      const poleGeo = new THREE.CylinderGeometry(0.15, 0.2, 7);
-      const poleMat = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.7 });
-      const pole = new THREE.Mesh(poleGeo, poleMat);
-      pole.position.set(x, 3.5, z);
-      scene.add(pole);
+    function buildHelipadAndHelicopter() {
+      // Helipad Tower
+      const padTower = new THREE.Mesh(
+        new THREE.CylinderGeometry(8, 8, 14, 24),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+      );
+      padTower.position.set(25, 7, -25);
+      padTower.receiveShadow = true;
+      scene.add(padTower);
 
-      const bulbGeo = new THREE.SphereGeometry(0.4, 12, 12);
-      const bulbMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-      const bulb = new THREE.Mesh(bulbGeo, bulbMat);
-      bulb.position.set(x, 7, z);
-      scene.add(bulb);
+      // Helipad Surface with 'H'
+      const padCanvas = document.createElement('canvas');
+      padCanvas.width = 256;
+      padCanvas.height = 256;
+      const ctx = padCanvas.getContext('2d');
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = '#f59e0b';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(20, 20, 216, 216);
+      ctx.fillStyle = '#f59e0b';
+      ctx.font = 'bold 120px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('H', 128, 128);
+
+      const padTex = new THREE.CanvasTexture(padCanvas);
+      const padSurface = new THREE.Mesh(
+        new THREE.PlaneGeometry(14, 14),
+        new THREE.MeshBasicMaterial({ map: padTex })
+      );
+      padSurface.rotation.x = -Math.PI / 2;
+      padSurface.position.set(25, 14.05, -25);
+      scene.add(padSurface);
+
+      // Helicopter Model
+      heliMesh = new THREE.Group();
+      // Body
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(3.5, 2.2, 5.5),
+        new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.8, roughness: 0.3 })
+      );
+      body.castShadow = true;
+      heliMesh.add(body);
+      // Tail
+      const tail = new THREE.Mesh(
+        new THREE.BoxGeometry(0.8, 0.8, 4.5),
+        new THREE.MeshStandardMaterial({ color: 0x0369a1 })
+      );
+      tail.position.set(0, 0.3, -4.5);
+      heliMesh.add(tail);
+      // Rotor Blades
+      heliRotor = new THREE.Mesh(
+        new THREE.BoxGeometry(9.5, 0.1, 0.7),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9 })
+      );
+      heliRotor.position.set(0, 1.4, 0);
+      heliMesh.add(heliRotor);
+
+      heliMesh.position.set(25, 15.6, -25);
+      scene.add(heliMesh);
     }
 
-    // Realistic Business Entrepreneur Avatar
-    function createRealisticHero() {
+    function buildHero() {
       heroGroup = new THREE.Group();
+      // Torso
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(1.2, 1.6, 0.7),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 })
+      );
+      body.position.y = 1.9;
+      body.castShadow = true;
+      heroGroup.add(body);
 
-      // Materials
-      const suitMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45 }); // Deep navy business suit
-      const shirtMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3 });
-      const tieMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.3 }); // Red power tie
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xdfa17a, roughness: 0.6 });
-      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.9 });
-      const shoeMat = new THREE.MeshStandardMaterial({ color: 0x030712, roughness: 0.2, metalness: 0.3 });
-
-      // Torso / Suit Jacket
-      const torsoGeo = new THREE.BoxGeometry(1.2, 1.6, 0.7);
-      const torso = new THREE.Mesh(torsoGeo, suitMat);
-      torso.position.y = 2.1;
-      torso.castShadow = true;
-      heroGroup.add(torso);
-
-      // White Collar & Tie
-      const collarGeo = new THREE.BoxGeometry(0.5, 0.6, 0.1);
-      const collar = new THREE.Mesh(collarGeo, shirtMat);
-      collar.position.set(0, 2.3, 0.34);
-      heroGroup.add(collar);
-
-      const tieGeo = new THREE.BoxGeometry(0.18, 0.8, 0.12);
-      const tie = new THREE.Mesh(tieGeo, tieMat);
-      tie.position.set(0, 2.05, 0.36);
-      heroGroup.add(tie);
-
-      // Head with Hair
-      heroHead = new THREE.Group();
-      heroHead.position.set(0, 3.25, 0);
-
-      const headGeo = new THREE.BoxGeometry(0.7, 0.75, 0.7);
-      const head = new THREE.Mesh(headGeo, skinMat);
+      // Head
+      const head = new THREE.Mesh(
+        new THREE.BoxGeometry(0.7, 0.7, 0.7),
+        new THREE.MeshStandardMaterial({ color: 0xfbcfe8, roughness: 0.8 })
+      );
+      head.position.y = 3.0;
       head.castShadow = true;
-      heroHead.add(head);
+      heroGroup.add(head);
 
-      const hairGeo = new THREE.BoxGeometry(0.74, 0.35, 0.74);
-      const hair = new THREE.Mesh(hairGeo, hairMat);
-      hair.position.y = 0.32;
-      heroHead.add(hair);
+      // Legs
+      const legGeo = new THREE.BoxGeometry(0.4, 1.2, 0.4);
+      const legMat = new THREE.MeshStandardMaterial({ color: 0x0f172a });
+      heroLegL = new THREE.Mesh(legGeo, legMat);
+      heroLegL.position.set(-0.35, 0.6, 0);
+      heroLegL.castShadow = true;
+      heroGroup.add(heroLegL);
 
-      heroGroup.add(heroHead);
+      heroLegR = new THREE.Mesh(legGeo, legMat);
+      heroLegR.position.set(0.35, 0.6, 0);
+      heroLegR.castShadow = true;
+      heroGroup.add(heroLegR);
 
-      // Left & Right Arms
-      const armGeo = new THREE.BoxGeometry(0.35, 1.4, 0.38);
-      heroArmL = new THREE.Mesh(armGeo, suitMat);
-      heroArmL.position.set(-0.82, 2.1, 0);
+      // Arms
+      const armGeo = new THREE.BoxGeometry(0.35, 1.2, 0.35);
+      const armMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+      heroArmL = new THREE.Mesh(armGeo, armMat);
+      heroArmL.position.set(-0.8, 1.9, 0);
       heroArmL.castShadow = true;
       heroGroup.add(heroArmL);
 
-      heroArmR = new THREE.Mesh(armGeo, suitMat);
-      heroArmR.position.set(0.82, 2.1, 0);
+      heroArmR = new THREE.Mesh(armGeo, armMat);
+      heroArmR.position.set(0.8, 1.9, 0);
       heroArmR.castShadow = true;
       heroGroup.add(heroArmR);
 
-      // Legs & Dress Shoes
-      const legGeo = new THREE.BoxGeometry(0.42, 1.5, 0.45);
-
-      heroLegL = new THREE.Group();
-      heroLegL.position.set(-0.32, 1.4, 0);
-      const legMeshL = new THREE.Mesh(legGeo, suitMat);
-      legMeshL.position.y = -0.6;
-      legMeshL.castShadow = true;
-      heroLegL.add(legMeshL);
-      const shoeL = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.25, 0.7), shoeMat);
-      shoeL.position.set(0, -1.3, 0.1);
-      heroLegL.add(shoeL);
-      heroGroup.add(heroLegL);
-
-      heroLegR = new THREE.Group();
-      heroLegR.position.set(0.32, 1.4, 0);
-      const legMeshR = new THREE.Mesh(legGeo, suitMat);
-      legMeshR.position.y = -0.6;
-      legMeshR.castShadow = true;
-      heroLegR.add(legMeshR);
-      const shoeR = new THREE.Mesh(new THREE.BoxGeometry(0.44, 0.25, 0.7), shoeMat);
-      shoeR.position.set(0, -1.3, 0.1);
-      heroLegR.add(shoeR);
-      heroGroup.add(heroLegR);
-
-      heroGroup.position.set(0, 0, 0);
       scene.add(heroGroup);
     }
 
-    function animateLoop() {
-      requestAnimationFrame(animateLoop);
+    /*************************************************************************
+     * 4. HELICOPTER ESCAPE, DETECTIVE & BLACK MARKET ACTIONS
+     *************************************************************************/
+    function escapeViaHeli() {
+      AudioEngine.heliRotor();
+      popupCash('🚁 تم الهروب التكتيكي عبر الهليكوبتر!', '#38bdf8');
+      teleportHero(25, -25);
+
+      // Add emergency cash reward
+      const escapeBonus = 15000;
+      gameState.cash += escapeBonus;
+      updateUI();
+      popupCash(`+$${escapeBonus.toLocaleString()} تعويض النجاة`, '#10b981');
+    }
+
+    function runDetectiveAction(type) {
+      if (type === 'verify') {
+        if (gameState.cash < 5000) return alert('الرصيد غير كافٍ للفحص!');
+        gameState.cash -= 5000;
+        AudioEngine.cash();
+        alert('🔎 تقرير المحقق: اللوحة المعروضة حالياً أصلية 100% وتحمل ختماً تاريخياً موثقاً!');
+      } else if (type === 'spy') {
+        if (gameState.cash < 8000) return alert('الرصيد غير كافٍ للتجسس!');
+        gameState.cash -= 8000;
+        AudioEngine.cash();
+        const maxBid = gameState.currentAuction.currentBid + Math.floor(Math.random() * 20000);
+        alert(`🕵️ تقرير التجسس: الملياردير المنافس يمتلك ميزانية قصوى قدرها $${maxBid.toLocaleString()} في هذه الجولة!`);
+      } else if (type === 'recover') {
+        if (gameState.cash < 15000) return alert('الرصيد غير كافٍ لمهمة الاسترداد!');
+        gameState.cash -= 15000;
+        AudioEngine.cash();
+        if (gameState.stolenPaintings.length > 0) {
+          const recovered = gameState.stolenPaintings.pop();
+          gameState.ownedPaintings.push(recovered);
+          alert(`🚨 نجحت المهمة! تم استرداد لوحة [${recovered.title}] من مخبأ العصابة!`);
+        } else {
+          alert('🛡️ تقرير المحقق: جميع لوحاتك مؤمنة ولا توجد أي تحفة مسروقة حالياً!');
+        }
+      }
+      updateUI();
+    }
+
+    function buyBlackMarket(itemIndex) {
+      const item = BLACK_MARKET_ART[itemIndex];
+      if (gameState.cash < item.cost) {
+        return alert('الرصيد غير كافٍ لشراء هذه التحفة السرية!');
+      }
+
+      gameState.cash -= item.cost;
+      gameState.ownedPaintings.push({
+        id: item.id,
+        title: item.title,
+        author: item.origin,
+        pricePaid: item.cost,
+        val: item.value
+      });
+
+      AudioEngine.cash();
+      popupCash(`تم اقتناء ${item.title} من السوق السوداء!`, '#c084fc');
+
+      // 30% chance of police raid on black market deal
+      if (Math.random() < 0.3) {
+        setTimeout(triggerPoliceRaid, 1200);
+      }
+      updateUI();
+    }
+
+    function triggerPoliceRaid() {
+      AudioEngine.alarmSiren();
+      const overlay = document.getElementById('alarm-overlay');
+      overlay.style.backgroundColor = 'rgba(239, 68, 68, 0.4)';
+      setTimeout(() => overlay.style.backgroundColor = 'transparent', 800);
+      alert('🚨 مداهمة أمنية! اضغط على "هروب جوي" فوراً للإفلات بالطائرة!');
+    }
+
+    function triggerHeistAttempt() {
+      AudioEngine.alarmSiren();
+      const overlay = document.getElementById('alarm-overlay');
+      overlay.style.backgroundColor = 'rgba(239, 68, 68, 0.5)';
+      setTimeout(() => overlay.style.backgroundColor = 'transparent', 1200);
+
+      const secLevel = calculateSecurityScore();
+      if (secLevel >= 70) {
+        const bounty = 10000;
+        gameState.cash += bounty;
+        alert(`🛡️ تصدى الحراس لمحاولة سطو واعتقلوا اللصوص! مكافأة شجاعة: +$${bounty.toLocaleString()}`);
+      } else {
+        if (gameState.ownedPaintings.length > 0) {
+          const stolen = gameState.ownedPaintings.pop();
+          gameState.stolenPaintings.push(stolen);
+          alert(`⚠️ تحذير: استغلت العصابة ضعف الحراسة وسرقت لوحة [${stolen.title}]! استعن بالمحقق الخاص لاستردادها.`);
+        } else {
+          alert('🚨 تم صد هجوم العصابة لعدم وجود لوحات معروضة حالياً.');
+        }
+      }
+      updateUI();
+    }
+
+    function calculateSecurityScore() {
+      let score = 20;
+      SECURITY_UPGRADES.forEach(u => {
+        if (gameState.ownedSecurity[u.id]) score += u.defense;
+      });
+      return Math.min(score, 100);
+    }
+
+    /*************************************************************************
+     * 5. CONTROLS, ANIMATION & NAVIGATION
+     *************************************************************************/
+    function setupControls() {
+      window.addEventListener('keydown', e => {
+        if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') moveInput.fwd = 1;
+        if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') moveInput.bwd = 1;
+        if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') moveInput.lft = 1;
+        if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') moveInput.rgt = 1;
+      });
+      window.addEventListener('keyup', e => {
+        if (e.key === 'w' || e.key === 'W' || e.key === 'ArrowUp') moveInput.fwd = 0;
+        if (e.key === 's' || e.key === 'S' || e.key === 'ArrowDown') moveInput.bwd = 0;
+        if (e.key === 'a' || e.key === 'A' || e.key === 'ArrowLeft') moveInput.lft = 0;
+        if (e.key === 'd' || e.key === 'D' || e.key === 'ArrowRight') moveInput.rgt = 0;
+      });
+
+      const container = document.getElementById('canvas-container');
+      container.addEventListener('mousedown', e => { isDragging = true; prevMousePos = { x: e.clientX, y: e.clientY }; });
+      window.addEventListener('mouseup', () => isDragging = false);
+      window.addEventListener('mousemove', e => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevMousePos.x;
+        const dy = e.clientY - prevMousePos.y;
+        cameraAngle.yaw -= dx * 0.006;
+        cameraAngle.pitch = Math.max(0.1, Math.min(1.2, cameraAngle.pitch + dy * 0.004));
+        prevMousePos = { x: e.clientX, y: e.clientY };
+      });
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
       const delta = clock.getDelta();
       const time = clock.getElapsedTime();
 
-      // Hero Movement & Walk Cycle Physics
-      const isMoving = moveInput.fwd || moveInput.bwd || moveInput.lft || moveInput.rgt;
-      const speed = 14 * delta;
+      // Rotate Helicopter Blades
+      if (heliRotor) heliRotor.rotation.y += 0.45;
 
-      if (isMoving) {
-        let moveX = 0, moveZ = 0;
-        if (moveInput.fwd) moveZ -= 1;
-        if (moveInput.bwd) moveZ += 1;
-        if (moveInput.lft) moveX -= 1;
-        if (moveInput.rgt) moveX += 1;
+      // Hero Movement
+      const moveSpeed = 12 * delta;
+      const moveX = (moveInput.rgt - moveInput.lft);
+      const moveZ = (moveInput.bwd - moveInput.fwd);
 
-        // Move relative to camera angle
-        const forward = new THREE.Vector3(0, 0, -1).applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraAngle.yaw);
-        const right = new THREE.Vector3(1, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), cameraAngle.yaw);
+      if (moveX !== 0 || moveZ !== 0) {
+        heroGroup.position.x += moveX * moveSpeed;
+        heroGroup.position.z += moveZ * moveSpeed;
+        heroGroup.rotation.y = Math.atan2(moveX, moveZ);
 
-        const targetDir = new THREE.Vector3()
-          .addScaledVector(forward, -moveZ)
-          .addScaledVector(right, moveX)
-          .normalize();
-
-        heroGroup.position.addScaledVector(targetDir, speed);
-
-        // Smooth rotation towards travel
-        const targetRot = Math.atan2(targetDir.x, targetDir.z);
-        heroGroup.rotation.y = THREE.MathUtils.lerp(heroGroup.rotation.y, targetRot, 0.18);
-
-        // Realistic Sinusoidal Limb Swing
-        const walkCycle = Math.sin(time * 12);
-        heroLegL.rotation.x = walkCycle * 0.65;
-        heroLegR.rotation.x = -walkCycle * 0.65;
-        heroArmL.rotation.x = -walkCycle * 0.55;
-        heroArmR.rotation.x = walkCycle * 0.55;
-        heroHead.position.y = 3.25 + Math.abs(Math.sin(time * 24)) * 0.08;
+        // Limb swinging
+        const swing = Math.sin(time * 12) * 0.6;
+        heroLegL.rotation.x = swing;
+        heroLegR.rotation.x = -swing;
+        heroArmL.rotation.x = -swing;
+        heroArmR.rotation.x = swing;
       } else {
-        // Idle breath
-        heroLegL.rotation.x = THREE.MathUtils.lerp(heroLegL.rotation.x, 0, 0.1);
-        heroLegR.rotation.x = THREE.MathUtils.lerp(heroLegR.rotation.x, 0, 0.1);
-        heroArmL.rotation.x = THREE.MathUtils.lerp(heroArmL.rotation.x, 0, 0.1);
-        heroArmR.rotation.x = THREE.MathUtils.lerp(heroArmR.rotation.x, 0, 0.1);
-        heroHead.position.y = 3.25 + Math.sin(time * 2.5) * 0.03;
+        heroLegL.rotation.x = 0;
+        heroLegR.rotation.x = 0;
+        heroArmL.rotation.x = 0;
+        heroArmR.rotation.x = 0;
       }
 
-      // Smooth Orbit Camera Tracking
-      const camTargetPos = new THREE.Vector3(
-        heroGroup.position.x + Math.sin(cameraAngle.yaw) * (cameraAngle.distance * Math.cos(cameraAngle.pitch)),
-        heroGroup.position.y + (cameraAngle.distance * Math.sin(cameraAngle.pitch)) + 3,
-        heroGroup.position.z + Math.cos(cameraAngle.yaw) * (cameraAngle.distance * Math.cos(cameraAngle.pitch))
-      );
-      camera.position.lerp(camTargetPos, 0.1);
-      camera.lookAt(heroGroup.position.x, heroGroup.position.y + 2.4, heroGroup.position.z);
+      // Smooth Camera Follow
+      const targetCamX = heroGroup.position.x + Math.sin(cameraAngle.yaw) * cameraAngle.distance * Math.cos(cameraAngle.pitch);
+      const targetCamZ = heroGroup.position.z + Math.cos(cameraAngle.yaw) * cameraAngle.distance * Math.cos(cameraAngle.pitch);
+      const targetCamY = heroGroup.position.y + Math.sin(cameraAngle.pitch) * cameraAngle.distance + 4;
+      camera.position.lerp(new THREE.Vector3(targetCamX, targetCamY, targetCamZ), 0.1);
+      camera.lookAt(heroGroup.position.x, heroGroup.position.y + 2, heroGroup.position.z);
 
       renderer.render(scene, camera);
+    }
+
+    function teleportHero(x, z) {
+      if (!heroGroup) return;
+      heroGroup.position.set(x, 0, z);
+    }
+
+    function toggleDayNight() {
+      gameState.isNight = !gameState.isNight;
+      document.getElementById('day-icon').innerText = gameState.isNight ? '☀️' : '🌙';
+      if (gameState.isNight) {
+        sunLight.intensity = 0.2;
+        hemiLight.intensity = 0.25;
+        scene.background.setHex(0x020617);
+        scene.fog.color.setHex(0x020617);
+      } else {
+        sunLight.intensity = 1.2;
+        hemiLight.intensity = 0.6;
+        scene.background.setHex(0x0a1120);
+        scene.fog.color.setHex(0x0a1120);
+      }
     }
 
     function onWindowResize() {
@@ -735,352 +804,184 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     }
 
-    function teleportHero(x, z) {
-      heroGroup.position.set(x, 0, z);
-      AudioEngine.playTone(440, 'sine', 0.2);
-    }
-
     /*************************************************************************
-     * 4. LIVE ART AUCTION SYSTEM & CANVAS RENDERER
+     * 6. UI & AUCTION LOGIC
      *************************************************************************/
-    function drawArtwork(canvas, theme, palette) {
-      const ctx = canvas.getContext('2d');
-      const w = canvas.width;
-      const h = canvas.height;
+    function switchTab(tabId) {
+      const drawer = document.getElementById('drawer-panel');
+      const closeBtn = document.getElementById('btn-close-drawer');
+      const tabs = document.querySelectorAll('.tab-btn');
+      const contents = document.querySelectorAll('.drawer-content');
 
-      const grad = ctx.createLinearGradient(0, 0, w, h);
-      grad.addColorStop(0, palette[0]);
-      grad.addColorStop(0.5, palette[1]);
-      grad.addColorStop(1, palette[2]);
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, w, h);
-
-      // Artistic Procedural Shapes
-      ctx.lineWidth = 4;
-      for (let i = 0; i < 24; i++) {
-        ctx.strokeStyle = palette[(i % palette.length)];
-        ctx.fillStyle = palette[((i + 1) % palette.length)] + '44';
-        ctx.beginPath();
-        const rx = Math.random() * w;
-        const ry = Math.random() * h;
-        const radius = 20 + Math.random() * 60;
-        ctx.arc(rx, ry, radius, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.fill();
-      }
-
-      // Vintage Canvas Vignette
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.lineWidth = 14;
-      ctx.strokeRect(0, 0, w, h);
-    }
-
-    function initAuctionView() {
-      const art = gameState.currentAuction.item;
-      document.getElementById('art-title').innerText = `لوحة: ${art.title}`;
-      document.getElementById('art-author').innerText = `الرسام المرموق: ${art.author}`;
-      document.getElementById('current-bid-val').innerText = `$${gameState.currentAuction.currentBid.toLocaleString()}`;
-      document.getElementById('current-bidder').innerText = gameState.currentAuction.highestBidder;
-
-      const canvas = document.getElementById('auction-canvas');
-      drawArtwork(canvas, art.theme, art.palette);
-    }
-
-    function placeBid(increment) {
-      if (gameState.cash < gameState.currentAuction.currentBid + increment) {
-        alert('أموالك النقدية لا تكفي لتقديم هذا العرض!');
-        return;
-      }
-
-      AudioEngine.bid();
-      gameState.currentAuction.currentBid += increment;
-      gameState.currentAuction.highestBidder = 'أنت (مروان 👑)';
-      gameState.currentAuction.timer = Math.min(22, gameState.currentAuction.timer + 4);
-
-      logAuctionFeed(`🔥 قمت بتقديم مزايدة جريئة بمبلغ $${gameState.currentAuction.currentBid.toLocaleString()}`);
-      updateHUD();
-      updateAuctionHUD();
-
-      // Trigger Gavel Animation
-      document.getElementById('current-bid-val').classList.add('gavel-hit');
-      setTimeout(() => document.getElementById('current-bid-val').classList.remove('gavel-hit'), 400);
-    }
-
-    function logAuctionFeed(msg) {
-      const feed = document.getElementById('auction-feed');
-      const item = document.createElement('div');
-      item.innerHTML = msg;
-      feed.prepend(item);
-    }
-
-    // AI Bidding Competition Loop
-    setInterval(() => {
-      if (!gameState.currentAuction.active) return;
-
-      const timerEl = document.getElementById('auction-timer');
-      gameState.currentAuction.timer--;
-      if (timerEl) timerEl.innerText = gameState.currentAuction.timer;
-
-      // AI Bidders attack when player is leading
-      if (Math.random() > 0.48 && gameState.currentAuction.highestBidder.includes('أنت') && gameState.currentAuction.timer > 2) {
-        const aiNames = ['لورد كينغستون', 'الشيخ منصور', 'البارونة صوفيا', 'رجل الأعمال إيلون'];
-        const randomAI = aiNames[Math.floor(Math.random() * aiNames.length)];
-        const boost = Math.floor(Math.random() * 4 + 1) * 1000;
-
-        gameState.currentAuction.currentBid += boost;
-        gameState.currentAuction.highestBidder = randomAI;
-        AudioEngine.hammer();
-        logAuctionFeed(`⚡ زايد <span class="text-rose-400 font-bold">${randomAI}</span> ورفع السعر إلى $${gameState.currentAuction.currentBid.toLocaleString()}`);
-        updateAuctionHUD();
-      }
-
-      // Auction Ends
-      if (gameState.currentAuction.timer <= 0) {
-        concludeAuction();
-      }
-    }, 1000);
-
-    function concludeAuction() {
-      AudioEngine.hammer();
-      gameState.currentAuction.active = false;
-
-      if (gameState.currentAuction.highestBidder.includes('أنت')) {
-        gameState.cash -= gameState.currentAuction.currentBid;
-        gameState.ownedPaintings.push({
-          ...gameState.currentAuction.item,
-          purchasePrice: gameState.currentAuction.currentBid,
-          acquiredAt: Date.now()
-        });
-        logAuctionFeed(`🎉 <b class="text-emerald-400">مبروك! رسا المزاد عليك وربحت اللوحة!</b>`);
-        AudioEngine.cash();
-        spawnCashPopup(window.innerWidth / 2, window.innerHeight / 2, '🎨 بيعت لك!');
-      } else {
-        logAuctionFeed(`❌ بيعت اللوحة للمزايد: <b>${gameState.currentAuction.highestBidder}</b>`);
-      }
-
-      updateHUD();
-      renderGalleryList();
-
-      // Pick next art piece after 5 seconds
-      setTimeout(() => {
-        const nextArt = ART_PIECES[Math.floor(Math.random() * ART_PIECES.length)];
-        gameState.currentAuction = {
-          item: nextArt,
-          currentBid: nextArt.startPrice,
-          highestBidder: 'كبير هواة الجمع',
-          timer: 18,
-          active: true
-        };
-        initAuctionView();
-        logAuctionFeed(`📢 <b class="text-amber-400">بدأ مزاد جديد كلياً على قطعة نادرة!</b>`);
-      }, 5000);
-    }
-
-    function updateAuctionHUD() {
-      document.getElementById('current-bid-val').innerText = `$${gameState.currentAuction.currentBid.toLocaleString()}`;
-      document.getElementById('current-bidder').innerText = gameState.currentAuction.highestBidder;
-    }
-
-    /*************************************************************************
-     * 5. MY GALLERY (PAINTING RESALE & VALUATION)
-     *************************************************************************/
-    function renderGalleryList() {
-      const container = document.getElementById('my-paintings-list');
-      container.innerHTML = '';
-
-      if (gameState.ownedPaintings.length === 0) {
-        container.innerHTML = `<div class="col-span-full text-center p-6 text-slate-400 text-xs">لم تقتنِ أي لوحة حتى الآن. شارك في المزاد واربح أول تحفة فنية!</div>`;
-        return;
-      }
-
-      gameState.ownedPaintings.forEach((p, idx) => {
-        // Paintings appreciate by 20% to 50%
-        const currentVal = Math.round(p.purchasePrice * 1.35);
-        const card = document.createElement('div');
-        card.className = 'glass-ultra p-3 rounded-2xl flex flex-col justify-between border border-purple-500/30';
-        card.innerHTML = `
-          <div>
-            <div class="text-xs font-black text-purple-300">${p.title}</div>
-            <div class="text-[10px] text-slate-400 mt-0.5">سعر الشراء: $${p.purchasePrice.toLocaleString()}</div>
-            <div class="text-xs font-bold text-emerald-400 mt-2">القيمة التقديرية: $${currentVal.toLocaleString()}</div>
-          </div>
-          <button onclick="sellArtwork(${idx}, ${currentVal})" class="mt-3 py-2 rounded-xl bg-purple-600/40 hover:bg-purple-600/70 border border-purple-400/40 text-xs font-bold text-white transition">
-            💰 بيع في السوق الخاص
-          </button>
-        `;
-        container.appendChild(card);
+      tabs.forEach(t => {
+        if (t.dataset.tab === tabId) {
+          t.classList.add('bg-amber-500/20', 'text-amber-300');
+        } else {
+          t.classList.remove('bg-amber-500/20', 'text-amber-300');
+        }
       });
+
+      contents.forEach(c => c.classList.add('hidden'));
+      const activeContent = document.getElementById(`tab-${tabId}`);
+      if (activeContent) activeContent.classList.remove('hidden');
+
+      drawer.classList.remove('hidden');
+      closeBtn.classList.remove('hidden');
+
+      if (tabId === 'blackmarket') renderBlackMarket();
+      if (tabId === 'security') renderSecurity();
+      if (tabId === 'gallery') renderGallery();
     }
 
-    function sellArtwork(idx, value) {
+    function closeDrawer() {
+      document.getElementById('drawer-panel').classList.add('hidden');
+      document.getElementById('btn-close-drawer').classList.add('hidden');
+      document.querySelectorAll('.tab-btn').forEach(t => t.classList.remove('bg-amber-500/20', 'text-amber-300'));
+    }
+
+    function placeBid(amount) {
+      if (gameState.cash < gameState.currentAuction.currentBid + amount) {
+        return alert('السيولة النقدية غير كافية لتقديم هذا العرض!');
+      }
+      gameState.currentAuction.currentBid += amount;
+      gameState.currentAuction.highestBidder = 'أنت (اللاعب)';
       AudioEngine.cash();
-      gameState.cash += value;
-      gameState.ownedPaintings.splice(idx, 1);
-      spawnCashPopup(window.innerWidth / 2, window.innerHeight / 2, `+$${value.toLocaleString()}`);
-      updateHUD();
-      renderGalleryList();
+      popupCash(`+$${amount.toLocaleString()}`, '#10b981');
+      updateUI();
     }
 
-    /*************************************************************************
-     * 6. REAL ESTATE & BUSINESS DEALS
-     *************************************************************************/
-    function renderEstatesList() {
-      const container = document.getElementById('estates-list');
-      container.innerHTML = '';
-
-      REAL_ESTATE.forEach((prop) => {
-        const isOwned = !!gameState.ownedProperties[prop.id];
-        const card = document.createElement('div');
-        card.className = `glass-ultra p-4 rounded-2xl flex flex-col justify-between border ${isOwned ? 'border-emerald-500/50 bg-emerald-950/20' : 'border-slate-700'}`;
-        card.innerHTML = `
+    function renderBlackMarket() {
+      const list = document.getElementById('black-market-list');
+      list.innerHTML = BLACK_MARKET_ART.map((item, idx) => `
+        <div class="glass-ultra p-3 rounded-2xl border border-purple-500/30 flex flex-col justify-between">
           <div>
-            <div class="flex items-center justify-between">
-              <span class="text-2xl">${prop.icon}</span>
-              <span class="text-xs font-black px-2 py-0.5 rounded-md ${isOwned ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">
-                ${isOwned ? 'مملوك ويُدر أرباحاً' : `$${prop.cost.toLocaleString()}`}
-              </span>
+            <div class="flex justify-between items-start">
+              <span class="text-xs px-2 py-0.5 rounded bg-purple-900/60 text-purple-300 font-bold">${item.origin}</span>
+              <span class="text-[10px] text-rose-400 font-bold">الخطر: ${item.risk}</span>
             </div>
-            <h4 class="font-black text-white text-sm mt-2">${prop.name}</h4>
-            <p class="text-[11px] text-slate-400 mt-1">${prop.desc}</p>
-            <div class="text-xs font-bold text-emerald-400 mt-2">+$${prop.income}/ثانية دخل سلبي</div>
+            <h4 class="font-bold text-sm text-white mt-1.5">${item.title}</h4>
+            <div class="text-xs text-emerald-400 font-bold mt-1">القيمة السوقية: $${item.value.toLocaleString()}</div>
           </div>
-          <button onclick="buyEstate('${prop.id}')" ${isOwned ? 'disabled' : ''} class="mt-3 py-2 rounded-xl font-bold text-xs transition ${isOwned ? 'bg-slate-800 text-slate-500 cursor-not-allowed' : 'gold-shimmer active:scale-95'}">
-            ${isOwned ? 'أنت المالك الرسمي' : 'شراء العقار الآن'}
+          <button onclick="buyBlackMarket(${idx})" class="mt-3 black-market-theme py-2 rounded-xl text-xs font-black">
+            شراء سري ($${item.cost.toLocaleString()})
           </button>
-        `;
-        container.appendChild(card);
-      });
+        </div>
+      `).join('');
     }
 
-    function buyEstate(id) {
-      const prop = REAL_ESTATE.find(p => p.id === id);
-      if (gameState.cash < prop.cost) {
-        alert('رصيدك النقدي لا يكفي لشراء هذا الصرح المعماري!');
+    function renderSecurity() {
+      const list = document.getElementById('security-upgrades-list');
+      list.innerHTML = SECURITY_UPGRADES.map(u => {
+        const owned = gameState.ownedSecurity[u.id];
+        return `
+          <div class="glass-ultra p-3 rounded-2xl border border-slate-700 flex flex-col justify-between">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-2xl">${u.icon}</span>
+                <h4 class="font-bold text-sm text-slate-200">${u.name}</h4>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">${u.desc}</p>
+            </div>
+            <button onclick="buySecurity('${u.id}', ${u.cost})" ${owned ? 'disabled' : ''} class="mt-2.5 py-2 rounded-xl text-xs font-black ${owned ? 'bg-slate-800 text-slate-500' : 'gold-shimmer'}">
+              ${owned ? 'مفعل وقيد التشغيل ✔' : `ترقية ($${u.cost.toLocaleString()})`}
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function buySecurity(id, cost) {
+      if (gameState.cash < cost) return alert('الرصيد غير كافٍ للترقية الأمنية!');
+      gameState.cash -= cost;
+      gameState.ownedSecurity[id] = true;
+      AudioEngine.cash();
+      renderSecurity();
+      updateUI();
+    }
+
+    function renderGallery() {
+      const list = document.getElementById('my-paintings-list');
+      if (gameState.ownedPaintings.length === 0) {
+        list.innerHTML = '<div class="col-span-3 text-center py-6 text-xs text-slate-400">لا توجد لوحات في معرضك حتى الآن. شارك في المزادات لشرائها!</div>';
         return;
       }
-
-      AudioEngine.cash();
-      gameState.cash -= prop.cost;
-      gameState.ownedProperties[id] = true;
-      spawnCashPopup(window.innerWidth / 2, window.innerHeight / 2, `🏢 تم التملك!`);
-      updateHUD();
-      renderEstatesList();
+      list.innerHTML = gameState.ownedPaintings.map((p, idx) => `
+        <div class="glass-ultra p-3 rounded-2xl border border-purple-500/20 flex flex-col justify-between">
+          <div>
+            <h4 class="font-bold text-sm text-purple-200">${p.title}</h4>
+            <p class="text-[11px] text-slate-400">${p.author}</p>
+            <div class="text-xs text-emerald-400 font-bold mt-1">القيمة: $${(p.val || p.pricePaid * 1.5).toLocaleString()}</div>
+          </div>
+          <button onclick="sellArtPiece(${idx})" class="mt-3 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300">
+            بيع في السوق
+          </button>
+        </div>
+      `).join('');
     }
 
-    // Passive Income Generator
-    setInterval(() => {
-      let totalPassive = 0;
-      REAL_ESTATE.forEach((p) => {
-        if (gameState.ownedProperties[p.id]) totalPassive += p.income;
-      });
-      if (totalPassive > 0) {
-        gameState.cash += totalPassive;
-        updateHUD();
-      }
-    }, 1000);
-
-    function executeDeal(e) {
+    function sellArtPiece(idx) {
+      const p = gameState.ownedPaintings.splice(idx, 1)[0];
+      const payout = p.val || (p.pricePaid * 1.5);
+      gameState.cash += payout;
       AudioEngine.cash();
-      const gain = 2500;
-      gameState.cash += gain;
-      spawnCashPopup(e.clientX, e.clientY, `+$${gain.toLocaleString()}`);
-      updateHUD();
+      popupCash(`+$${payout.toLocaleString()}`, '#10b981');
+      renderGallery();
+      updateUI();
     }
 
-    function spawnCashPopup(x, y, text) {
+    function popupCash(text, color = '#10b981') {
       const el = document.createElement('div');
-      el.className = 'cash-popup text-amber-300 text-lg sm:text-2xl';
-      el.style.left = `${x}px`;
-      el.style.top = `${y}px`;
+      el.className = 'cash-popup';
+      el.style.left = '50%';
+      el.style.top = '40%';
+      el.style.color = color;
       el.innerText = text;
       document.getElementById('popups-container').appendChild(el);
       setTimeout(() => el.remove(), 1200);
     }
 
-    /*************************************************************************
-     * 7. UI TABS & CONTROLS
-     *************************************************************************/
-    let activeTab = null;
+    function drawProceduralPainting() {
+      const canvas = document.getElementById('auction-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    function switchTab(tab) {
-      const panel = document.getElementById('drawer-panel');
-      const closeBtn = document.getElementById('btn-close-drawer');
+      // Artistic Canvas Swirls
+      const grad = ctx.createRadialGradient(140, 95, 10, 140, 95, 120);
+      grad.addColorStop(0, '#f59e0b');
+      grad.addColorStop(0.5, '#4338ca');
+      grad.addColorStop(1, '#020617');
+      ctx.fillStyle = grad;
+      ctx.fillRect(10, 10, canvas.width - 20, canvas.height - 20);
 
-      if (activeTab === tab) {
-        closeDrawer();
-        return;
-      }
-
-      activeTab = tab;
-      panel.classList.remove('hidden');
-      closeBtn.classList.remove('hidden');
-
-      document.querySelectorAll('.drawer-content').forEach(el => el.classList.add('hidden'));
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('bg-amber-500/20', 'text-amber-300'));
-
-      const currentContent = document.getElementById(`tab-${tab}`);
-      if (currentContent) currentContent.classList.remove('hidden');
-
-      const activeBtn = document.querySelector(`[data-tab="${tab}"]`);
-      if (activeBtn) activeBtn.classList.add('bg-amber-500/20', 'text-amber-300');
-
-      if (tab === 'auction') initAuctionView();
-      if (tab === 'gallery') renderGalleryList();
-      if (tab === 'estates') renderEstatesList();
-    }
-
-    function closeDrawer() {
-      activeTab = null;
-      document.getElementById('drawer-panel').classList.add('hidden');
-      document.getElementById('btn-close-drawer').classList.add('hidden');
-      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('bg-amber-500/20', 'text-amber-300'));
-    }
-
-    function toggleDayNight() {
-      gameState.isNight = !gameState.isNight;
-      document.getElementById('day-icon').innerText = gameState.isNight ? '☀️' : '🌙';
-
-      if (gameState.isNight) {
-        scene.background.setHex(0x020617);
-        scene.fog.color.setHex(0x020617);
-        ambientLight.intensity = 0.2;
-        sunLight.intensity = 0.3;
-      } else {
-        scene.background.setHex(0x0a1120);
-        scene.fog.color.setHex(0x0a1120);
-        ambientLight.intensity = 0.65;
-        sunLight.intensity = 1.4;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.15)';
+      for (let i = 0; i < 8; i++) {
+        ctx.beginPath();
+        ctx.arc(40 + i * 30, 80 + Math.sin(i) * 30, 15, 0, Math.PI * 2);
+        ctx.fill();
       }
     }
 
-    function updateHUD() {
-      let netWorth = gameState.cash;
-      gameState.ownedPaintings.forEach(p => netWorth += p.purchasePrice);
-      REAL_ESTATE.forEach(e => {
-        if (gameState.ownedProperties[e.id]) netWorth += e.cost;
-      });
-
+    function updateUI() {
       document.getElementById('hud-cash').innerText = `$${gameState.cash.toLocaleString()}`;
+      
+      let netWorth = gameState.cash;
+      gameState.ownedPaintings.forEach(p => netWorth += (p.val || p.pricePaid || 25000));
       document.getElementById('hud-networth').innerText = `$${netWorth.toLocaleString()}`;
-      document.getElementById('hud-art-count').innerText = `${gameState.ownedPaintings.length} لوحة`;
+      
+      const secScore = calculateSecurityScore();
+      document.getElementById('hud-sec-status').innerText = `أمن ${secScore}% | محقق جاهز`;
+      document.getElementById('current-bid-val').innerText = `$${gameState.currentAuction.currentBid.toLocaleString()}`;
+      document.getElementById('current-bidder').innerText = gameState.currentAuction.highestBidder;
     }
 
-    function resetGame() {
-      if (!confirm('هل تريد تصفير اللعبة بالكامل والبدء من الصفر؟')) return;
-      gameState.cash = 15000;
-      gameState.ownedPaintings = [];
-      gameState.ownedProperties = {};
-      updateHUD();
-      renderGalleryList();
-      renderEstatesList();
-    }
-
-    // Startup
-    window.addEventListener('DOMContentLoaded', () => {
-      initThreeScene();
-      initAuctionView();
-      updateHUD();
-    });
+    // Initialize Game
+    window.onload = () => {
+      init3D();
+      drawProceduralPainting();
+      updateUI();
+    };
   </script>
 </body>
 </html>
