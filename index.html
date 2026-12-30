@@ -49,9 +49,76 @@
       position: fixed; z-index: 80; pointer-events: none; font-weight: 900;
       animation: floatCash 1.2s ease-out forwards; text-shadow: 0 3px 12px rgba(0,0,0,0.8);
     }
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 35px rgba(245, 158, 11, 0.4); }
+      50% { box-shadow: 0 0 60px rgba(245, 158, 11, 0.85); }
+    }
+    .start-btn-glow { animation: pulseGlow 2.5s infinite; }
   </style>
 </head>
 <body>
+
+  <!-- واجهة بداية اللعبة الترحيبية (Start Game Screen) -->
+  <div id="start-screen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/90 backdrop-blur-2xl transition-opacity duration-700 p-4">
+    <div class="relative max-w-lg w-full glass-ultra p-6 sm:p-8 rounded-3xl border border-amber-500/40 text-center shadow-[0_0_80px_rgba(245,158,11,0.25)] flex flex-col items-center">
+      
+      <!-- شارة ورمز اللعبة -->
+      <div class="w-20 h-20 rounded-2xl bg-gradient-to-tr from-amber-600 to-yellow-300 flex items-center justify-center text-4xl shadow-xl shadow-amber-500/30 mb-4 border border-amber-300/40 animate-bounce" style="animation-duration: 3s;">
+        👑
+      </div>
+
+      <h1 class="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-500 mb-1">
+        إمبراطورية البنتهاوس
+      </h1>
+      <p class="text-xs sm:text-sm font-semibold text-slate-400 mb-6">
+        النسخة الكاملة الفاخرة | قيادة المروحية، العقارات، وحرب النفوذ
+      </p>
+
+      <!-- مزايا اللعبة السريعة -->
+      <div class="grid grid-cols-2 gap-2.5 w-full text-right mb-6">
+        <div class="p-3 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center gap-2.5">
+          <span class="text-xl">🚁</span>
+          <div>
+            <div class="text-xs font-black text-amber-300">مروحية تفاعلية</div>
+            <div class="text-[10px] text-slate-400">تحليق حر بفيزياء الطيران</div>
+          </div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center gap-2.5">
+          <span class="text-xl">🏢</span>
+          <div>
+            <div class="text-xs font-black text-sky-400">دخل سلبي مستمر</div>
+            <div class="text-[10px] text-slate-400">شراء أصول وعقارات ضخمة</div>
+          </div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center gap-2.5">
+          <span class="text-xl">🛡️</span>
+          <div>
+            <div class="text-xs font-black text-emerald-400">أبراج ليزر ذكية</div>
+            <div class="text-[10px] text-slate-400">صد هجمات العصابات آلياً</div>
+          </div>
+        </div>
+        <div class="p-3 rounded-2xl bg-slate-900/80 border border-slate-800 flex items-center gap-2.5">
+          <span class="text-xl">🎨</span>
+          <div>
+            <div class="text-xs font-black text-rose-400">مزادات وتحف نادرة</div>
+            <div class="text-[10px] text-slate-400">مزايدات حية وغرف سطو</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- زر الدخول الرئيسي -->
+      <button onclick="launchGame()" class="w-full py-4 rounded-2xl gold-shimmer font-black text-base sm:text-lg flex items-center justify-center gap-2 start-btn-glow active:scale-95 transition cursor-pointer">
+        <span>🚀</span>
+        <span>دخول الإمبراطورية والبدء</span>
+      </button>
+
+      <div class="mt-4 flex items-center justify-center gap-4 text-xs text-slate-400 font-bold">
+        <span>🎧 الصوت التوليدي مفعّل</span>
+        <span>•</span>
+        <span>🕹️ يدعم اللمس ولوحة المفاتيح</span>
+      </div>
+    </div>
+  </div>
 
   <div id="canvas-container"></div>
   <div id="popups-container"></div>
@@ -289,19 +356,22 @@
     </nav>
   </section>
 
-  <!-- محرك الصوت والمنطق ثلاثي الأبعاد -->
+  <!-- محرك الصوت والمنطق البرمجي وثلاثي الأبعاد -->
   <script>
     /*************************************************************************
      * 1. نظام المؤثرات الصوتية التوليدي (Web Audio API)
      *************************************************************************/
     const AudioEngine = {
       ctx: null,
-      heliSource: null,
+      heliOsc: null,
       heliGain: null,
       init() {
         if (!this.ctx) {
           const AudioContext = window.AudioContext || window.webkitAudioContext;
           if (AudioContext) this.ctx = new AudioContext();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
         }
       },
       playTone(freq, type, duration, gainVal = 0.15) {
@@ -352,167 +422,397 @@
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(1200, this.ctx.currentTime);
         osc.frequency.exponentialRampToValueAtTime(120, this.ctx.currentTime + 0.25);
-        gain.gain.setValueAtTime(0.2, this.ctx.currentTime);
+        gain.gain.setValueAtTime(0.3, this.ctx.currentTime);
         gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.25);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start();
         osc.stop(this.ctx.currentTime + 0.25);
       },
-      startHeliSound() {
+      startHeliLoop() {
         this.init();
-        if (!this.ctx || this.heliSource) return;
+        if (!this.ctx || this.heliOsc) return;
         try {
-          const osc = this.ctx.createOscillator();
-          const gain = this.ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(45, this.ctx.currentTime);
-          
-          // LFO modulation for rotor chop
-          const lfo = this.ctx.createOscillator();
-          const lfoGain = this.ctx.createGain();
-          lfo.frequency.setValueAtTime(14, this.ctx.currentTime);
-          lfoGain.gain.setValueAtTime(18, this.ctx.currentTime);
-          lfo.connect(lfoGain);
-          lfoGain.connect(osc.frequency);
-          lfo.start();
-
-          gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
-          osc.connect(gain);
-          gain.connect(this.ctx.destination);
-          osc.start();
-          this.heliSource = { osc, lfo };
-          this.heliGain = gain;
+          this.heliOsc = this.ctx.createOscillator();
+          this.heliGain = this.ctx.createGain();
+          this.heliOsc.type = 'square';
+          this.heliOsc.frequency.setValueAtTime(45, this.ctx.currentTime);
+          this.heliGain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+          this.heliOsc.connect(this.heliGain);
+          this.heliGain.connect(this.ctx.destination);
+          this.heliOsc.start();
         } catch(e) {}
       },
-      stopHeliSound() {
-        if (this.heliSource) {
+      stopHeliLoop() {
+        if (this.heliOsc) {
           try {
-            this.heliSource.osc.stop();
-            this.heliSource.lfo.stop();
-          } catch(e) {}
-          this.heliSource = null;
+            this.heliGain.gain.linearRampToValueAtTime(0.001, this.ctx.currentTime + 0.3);
+            setTimeout(() => {
+              if (this.heliOsc) {
+                this.heliOsc.stop();
+                this.heliOsc.disconnect();
+                this.heliOsc = null;
+              }
+            }, 300);
+          } catch(e) { this.heliOsc = null; }
         }
       }
     };
 
     /*************************************************************************
-     * 2. حالة اللعبة والبيانات (State)
+     * 2. حالة اللعبة وبيانات النظم (State & Entities)
      *************************************************************************/
     const GameState = {
       cash: 500000,
-      passiveIncome: 0,
-      defenseScore: 45,
-      drones: 2,
-      isNight: true,
+      passiveIncomeRate: 0,
+      isDay: false,
       isFlying: false,
-      properties: [
-        { id: 'p1', name: 'برج التجارة الكوزموبوليتان', cost: 250000, income: 450, icon: '🏙️', owned: false },
-        { id: 'p2', name: 'مارينا اليخوت الملكية', cost: 600000, income: 1200, icon: '🛥️', owned: false },
-        { id: 'p3', name: 'بنك أوفشور السويسري', cost: 1500000, income: 3500, icon: '🏦', owned: false },
-        { id: 'p4', name: 'جزيرة النخبة الاستوائية', cost: 4000000, income: 10000, icon: '🏝️', owned: false }
-      ],
-      defenses: [
-        { id: 'd1', name: 'برج ليزر أوتوماتيكي', cost: 75000, bonus: 15, active: true },
-        { id: 'd2', name: 'نظام درع تيسلا النبضي', cost: 160000, bonus: 25, active: false },
-        { id: 'd3', name: 'رادار تشويش جوي متقدم', cost: 220000, bonus: 20, active: false },
-        { id: 'd4', name: 'بطارية صواريخ ذكية', cost: 450000, bonus: 35, active: false }
-      ],
-      cars: [
-        { id: 'c1', name: 'فانتوم جي تي توربو', speed: 330, turbo: 1, nitro: 1, cost: 60000 },
-        { id: 'c2', name: 'أفينتادور فينيكس', speed: 355, turbo: 2, nitro: 1, cost: 120000 },
-        { id: 'c3', name: 'تشيرون سبيدستر كربون', speed: 390, turbo: 2, nitro: 2, cost: 250000 }
-      ],
-      heists: [
-        { id: 'h1', name: 'بنك زوريخ المركزي', reward: 380000, risk: 25, icon: '🏦' },
-        { id: 'h2', name: 'متحف اللوفر: ماسة الأمل', reward: 750000, risk: 45, icon: '💎' },
-        { id: 'h3', name: 'يخت الملياردير الروسي', reward: 1200000, risk: 65, icon: '🛥️' }
-      ],
-      syndicates: [
-        { id: 's1', name: 'مافيا الظلال الروسية', threat: 'متوسط', bounty: 220000, icon: '🇷🇺' },
-        { id: 's2', name: 'كارتيل ميديلين السري', threat: 'مرتفع', bounty: 480000, icon: '🇨🇴' },
-        { id: 's3', name: 'ياكوزا طوكيو التكنولوجية', threat: 'فائق', bounty: 850000, icon: '🇯🇵' }
-      ],
-      auction: {
-        timer: 15,
-        currentBid: 120000,
-        highBidder: 'الملياردير لورانس',
-        interval: null
-      }
+      activeTab: null,
+      securityLevel: 45,
+      defenseLaserTowers: 2
     };
 
+    const RealEstateDB = [
+      { id: 're_mall', name: 'مول الواحة الفاخر', cost: 150000, income: 450, owned: 0, icon: '🛍️' },
+      { id: 're_tower', name: 'برج سكني شاهق', cost: 450000, income: 1500, owned: 0, icon: '🏙️' },
+      { id: 're_hotel', name: 'منتجع موناكو الملكي', cost: 1200000, income: 4200, owned: 0, icon: '🏨' },
+      { id: 're_island', name: 'جزيرة خاصة استوائية', cost: 3500000, income: 13000, owned: 0, icon: '🏝️' },
+      { id: 're_bank', name: 'مصرف سويسري دولي', cost: 10000000, income: 45000, owned: 0, icon: '🏦' }
+    ];
+
+    const DefensesDB = [
+      { id: 'def_laser', name: 'برج مدفع الليزر المداري', cost: 120000, power: '+15% أمان', level: 2, icon: '⚡' },
+      { id: 'def_swarm', name: 'سرب درونات حراسة آلية', cost: 250000, power: '+25% أمان', level: 1, icon: '🛸' },
+      { id: 'def_shield', name: 'درع كهرومغناطيسي عازل', cost: 600000, power: '+35% أمان', level: 0, icon: '🌐' },
+      { id: 'def_guard', name: 'فرقة حراسة نخبة كوماندوز', cost: 80000, power: '+10% أمان', level: 3, icon: '🥷' }
+    ];
+
+    const HeistsDB = [
+      { id: 'h_casino', name: 'خزينة كازينو ماكاو', reward: 350000, risk: '30%', icon: '🎰' },
+      { id: 'h_cargo', name: 'شحنة ذهب على يخت فاخر', reward: 900000, risk: '55%', icon: '🛥️' },
+      { id: 'h_vault', name: 'المصرف المركزي الفيدرالي', reward: 2800000, risk: '80%', icon: '🏛️' }
+    ];
+
+    const CarsDB = [
+      { id: 'car_gt', name: 'أفينتادور V12 بلاك إديشن', cost: 380000, owned: true, icon: '🏎️' },
+      { id: 'car_chiron', name: 'بوغاتي توربيون هايبركار', cost: 1800000, owned: false, icon: '🚀' },
+      { id: 'car_phantom', name: 'رولز رويس فانتوم كستم', cost: 750000, owned: false, icon: '👑' }
+    ];
+
+    const SyndicatesDB = [
+      { id: 'syn_yakuza', name: 'مافيا التنين الأسود', bounty: 400000, threat: 'متوسط', icon: '🐉' },
+      { id: 'syn_cartel', name: 'كارتيل الظل الدولي', bounty: 1200000, threat: 'مرتفع', icon: '💀' }
+    ];
+
     /*************************************************************************
-     * 3. مدخلات قيادة الهليكوبتر (Flight Inputs)
+     * 3. بدء اللعبة من الشاشة الرئيسية (Game Launcher)
      *************************************************************************/
-    const FlightInput = {
-      forward: false,
-      backward: false,
-      turnLeft: false,
-      turnRight: false,
-      ascend: false,
-      descend: false
-    };
+    function launchGame() {
+      AudioEngine.init();
+      AudioEngine.cash();
+      
+      const startScreen = document.getElementById('start-screen');
+      startScreen.style.opacity = '0';
+      startScreen.style.pointerEvents = 'none';
 
-    window.addEventListener('keydown', (e) => {
-      if (!GameState.isFlying) return;
-      if (e.code === 'KeyW' || e.code === 'ArrowUp') FlightInput.forward = true;
-      if (e.code === 'KeyS' || e.code === 'ArrowDown') FlightInput.backward = true;
-      if (e.code === 'KeyA' || e.code === 'ArrowLeft') FlightInput.turnLeft = true;
-      if (e.code === 'KeyD' || e.code === 'ArrowRight') FlightInput.turnRight = true;
-      if (e.code === 'Space') FlightInput.ascend = true;
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') FlightInput.descend = true;
-      if (e.code === 'KeyE') exitHelicopterFlight();
-    });
+      setTimeout(() => {
+        startScreen.classList.add('hidden');
+      }, 700);
 
-    window.addEventListener('keyup', (e) => {
-      if (e.code === 'KeyW' || e.code === 'ArrowUp') FlightInput.forward = false;
-      if (e.code === 'KeyS' || e.code === 'ArrowDown') FlightInput.backward = false;
-      if (e.code === 'KeyA' || e.code === 'ArrowLeft') FlightInput.turnLeft = false;
-      if (e.code === 'KeyD' || e.code === 'ArrowRight') FlightInput.turnRight = false;
-      if (e.code === 'Space') FlightInput.ascend = false;
-      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') FlightInput.descend = false;
-    });
+      // تشغيل المزاد والتحديث الدوري
+      renderAllPanels();
+      initAuctionSystem();
+      startPassiveIncomeTimer();
+    }
 
     /*************************************************************************
-     * 4. بناء بيئة THREE.JS الثلاثية الأبعاد
+     * 4. محرك الرسومات ثلاثي الأبعاد Three.js
      *************************************************************************/
     let scene, camera, renderer;
-    let heliGroup, heliMainRotor, heliTailRotor;
-    let dronesGroup = [];
+    let helicopterMesh, mainRotor, tailRotor;
     let laserBeams = [];
+    let skylineBuildings = [];
     let dirLight, ambientLight;
 
-    function init3D() {
+    const FlightInput = {
+      forward: false, backward: false,
+      turnLeft: false, turnRight: false,
+      ascend: false, descend: false
+    };
+
+    const HeliPhysics = {
+      pos: new THREE.Vector3(18, 8.2, -10),
+      rot: 0,
+      tiltPitch: 0,
+      tiltRoll: 0,
+      vel: new THREE.Vector3(0, 0, 0),
+      rotorSpeed: 0
+    };
+
+    function initThreeScene() {
       const container = document.getElementById('canvas-container');
       scene = new THREE.Scene();
       scene.background = new THREE.Color(0x020617);
-      scene.fog = new THREE.FogExp2(0x020617, 0.012);
+      scene.fog = new THREE.FogExp2(0x020617, 0.015);
 
       camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
-      camera.position.set(0, 7, 24);
+      camera.position.set(0, 8, 22);
 
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: 'high-performance' });
+      renderer = new THREE.WebGLRenderer({ antialias: true });
       renderer.setSize(window.innerWidth, window.innerHeight);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
       renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       container.appendChild(renderer.domElement);
 
-      // الإضاءة
-      ambientLight = new THREE.AmbientLight(0x38bdf8, 0.4);
+      ambientLight = new THREE.AmbientLight(0x38bdf8, 0.35);
       scene.add(ambientLight);
 
       dirLight = new THREE.DirectionalLight(0xfef08a, 1.2);
-      dirLight.position.set(30, 60, 40);
+      dirLight.position.set(30, 45, 20);
       dirLight.castShadow = true;
       scene.add(dirLight);
 
-      buildPenthouseFloor();
-      buildCitySkyline();
+      buildPenthouseEnvironment();
       buildHelicopter();
-      buildDrones();
-      buildTurrets();
+      buildCitySkyline();
 
       window.addEventListener('resize', onWindowResize);
+      setupKeyboardControls();
+      animateScene();
+    }
+
+    function buildPenthouseEnvironment() {
+      // أرضية البنتهاوس الرخامية الفاخرة
+      const floorGeo = new THREE.BoxGeometry(50, 1, 40);
+      const floorMat = new THREE.MeshStandardMaterial({
+        color: 0x0f172a, roughness: 0.15, metalness: 0.6
+      });
+      const floor = new THREE.Mesh(floorGeo, floorMat);
+      floor.position.y = -0.5;
+      floor.receiveShadow = true;
+      scene.add(floor);
+
+      // حواجز زجاجية مضيئة
+      const railGeo = new THREE.BoxGeometry(50, 1.2, 0.3);
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0x38bdf8, transparent: true, opacity: 0.25, roughness: 0.1, transmission: 0.8
+      });
+      const railFront = new THREE.Mesh(railGeo, glassMat);
+      railFront.position.set(0, 0.6, 20);
+      scene.add(railFront);
+
+      // مهبط الهليكوبتر (Helipad)
+      const padGeo = new THREE.CylinderGeometry(5.5, 5.5, 0.2, 32);
+      const padMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
+      const pad = new THREE.Mesh(padGeo, padMat);
+      pad.position.set(18, 0.1, -10);
+      scene.add(pad);
+
+      // حلقة المهبط الصفراء
+      const ringGeo = new THREE.RingGeometry(4.2, 4.6, 32);
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide });
+      const ring = new THREE.Mesh(ringGeo, ringMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.set(18, 0.22, -10);
+      scene.add(ring);
+
+      // كراج السيارات الفارهة (منصات عرض مضيئة)
+      for (let i = 0; i < 3; i++) {
+        const carPlat = new THREE.Mesh(
+          new THREE.CylinderGeometry(2.5, 2.7, 0.3, 24),
+          new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.8, roughness: 0.2 })
+        );
+        carPlat.position.set(-18 + (i * 6), 0.15, 2);
+        scene.add(carPlat);
+
+        // مجسم تجريدي لسيارة خارقة
+        const carBody = new THREE.Mesh(
+          new THREE.BoxGeometry(3.2, 0.8, 1.8),
+          new THREE.MeshStandardMaterial({ color: i === 0 ? 0xe11d48 : 0x0284c7, metalness: 0.9, roughness: 0.1 })
+        );
+        carBody.position.set(-18 + (i * 6), 0.7, 2);
+        scene.add(carBody);
+      }
+
+      // أبراج الليزر الدفاعية
+      for (let i = 0; i < 2; i++) {
+        const base = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.8, 1.2, 2.5, 16),
+          new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.8 })
+        );
+        base.position.set(-22 + (i * 44), 1.25, -16);
+        scene.add(base);
+
+        const cannon = new THREE.Mesh(
+          new THREE.SphereGeometry(0.7, 16, 16),
+          new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.4 })
+        );
+        cannon.position.set(-22 + (i * 44), 2.7, -16);
+        scene.add(cannon);
+      }
+    }
+
+    function buildHelicopter() {
+      helicopterMesh = new THREE.Group();
+
+      // جسم الهليكوبتر
+      const bodyGeo = new THREE.BoxGeometry(2.2, 1.6, 4.5);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.8, roughness: 0.2 });
+      const body = new THREE.Mesh(bodyGeo, bodyMat);
+      body.castShadow = true;
+      helicopterMesh.add(body);
+
+      // قمرة القيادة الزجاجية
+      const cockpitGeo = new THREE.BoxGeometry(1.8, 1.2, 1.8);
+      const cockpitMat = new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, transmission: 0.9, roughness: 0.1, transparent: true, opacity: 0.4 });
+      const cockpit = new THREE.Mesh(cockpitGeo, cockpitMat);
+      cockpit.position.set(0, 0.3, 1.8);
+      helicopterMesh.add(cockpit);
+
+      // ذيل الهليكوبتر
+      const tailGeo = new THREE.BoxGeometry(0.4, 0.5, 3.8);
+      const tail = new THREE.Mesh(tailGeo, bodyMat);
+      tail.position.set(0, 0.4, -3.5);
+      helicopterMesh.add(tail);
+
+      // المروحة الرئيسية
+      mainRotor = new THREE.Group();
+      const bladeMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.9 });
+      for (let b = 0; b < 2; b++) {
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.05, 0.4), bladeMat);
+        blade.rotation.y = (Math.PI / 2) * b;
+        mainRotor.add(blade);
+      }
+      mainRotor.position.set(0, 1.1, 0.3);
+      helicopterMesh.add(mainRotor);
+
+      // مروحة الذيل
+      tailRotor = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.2, 0.2), bladeMat);
+      tailRotor.position.set(0.3, 0.7, -5.2);
+      helicopterMesh.add(tailRotor);
+
+      helicopterMesh.position.copy(HeliPhysics.pos);
+      scene.add(helicopterMesh);
+    }
+
+    function buildCitySkyline() {
+      const cityGroup = new THREE.Group();
+      const bGeo = new THREE.BoxGeometry(1, 1, 1);
+      
+      for (let i = 0; i < 45; i++) {
+        const height = 20 + Math.random() * 50;
+        const bMat = new THREE.MeshStandardMaterial({
+          color: Math.random() > 0.5 ? 0x0f172a : 0x1e293b,
+          roughness: 0.3
+        });
+        const building = new THREE.Mesh(bGeo, bMat);
+        const angle = Math.random() * Math.PI * 2;
+        const radius = 45 + Math.random() * 70;
+        building.position.set(Math.cos(angle) * radius, height / 2 - 15, Math.sin(angle) * radius);
+        building.scale.set(8 + Math.random() * 8, height, 8 + Math.random() * 8);
+        cityGroup.add(building);
+      }
+      scene.add(cityGroup);
+    }
+
+    function setupKeyboardControls() {
+      window.addEventListener('keydown', (e) => {
+        if (!GameState.isFlying && (e.key === 'e' || e.key === 'E')) {
+          startHelicopterFlight();
+          return;
+        }
+        if (GameState.isFlying && (e.key === 'e' || e.key === 'E')) {
+          exitHelicopterFlight();
+          return;
+        }
+
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') FlightInput.forward = true;
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') FlightInput.backward = true;
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') FlightInput.turnLeft = true;
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') FlightInput.turnRight = true;
+        if (e.code === 'Space') FlightInput.ascend = true;
+        if (e.code === 'ShiftLeft' || e.code === 'KeyC') FlightInput.descend = true;
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.code === 'KeyW' || e.code === 'ArrowUp') FlightInput.forward = false;
+        if (e.code === 'KeyS' || e.code === 'ArrowDown') FlightInput.backward = false;
+        if (e.code === 'KeyA' || e.code === 'ArrowLeft') FlightInput.turnLeft = false;
+        if (e.code === 'KeyD' || e.code === 'ArrowRight') FlightInput.turnRight = false;
+        if (e.code === 'Space') FlightInput.ascend = false;
+        if (e.code === 'ShiftLeft' || e.code === 'KeyC') FlightInput.descend = false;
+      });
+    }
+
+    function updateFlightPhysics() {
+      if (!GameState.isFlying) {
+        if (HeliPhysics.rotorSpeed > 0) HeliPhysics.rotorSpeed *= 0.96;
+      } else {
+        HeliPhysics.rotorSpeed = Math.min(HeliPhysics.rotorSpeed + 0.05, 1.0);
+
+        // التدوير
+        if (FlightInput.turnLeft) HeliPhysics.rot += 0.03;
+        if (FlightInput.turnRight) HeliPhysics.rot -= 0.03;
+
+        // الدفع الأمامي والخلفي
+        const speed = 0.45;
+        let moveForward = 0;
+        if (FlightInput.forward) moveForward += speed;
+        if (FlightInput.backward) moveForward -= speed;
+
+        HeliPhysics.vel.x = Math.sin(HeliPhysics.rot) * moveForward;
+        HeliPhysics.vel.z = Math.cos(HeliPhysics.rot) * moveForward;
+
+        // الصعود والنزول
+        if (FlightInput.ascend) HeliPhysics.vel.y = Math.min(HeliPhysics.vel.y + 0.04, 0.4);
+        else if (FlightInput.descend) HeliPhysics.vel.y = Math.max(HeliPhysics.vel.y - 0.04, -0.4);
+        else HeliPhysics.vel.y *= 0.85;
+
+        // تطبيق الحركة
+        HeliPhysics.pos.add(HeliPhysics.vel);
+        if (HeliPhysics.pos.y < 1.2) HeliPhysics.pos.y = 1.2;
+
+        helicopterMesh.position.copy(HeliPhysics.pos);
+        helicopterMesh.rotation.y = HeliPhysics.rot;
+
+        // ميلان الهيكل
+        helicopterMesh.rotation.x = FlightInput.forward ? 0.15 : (FlightInput.backward ? -0.15 : 0);
+        helicopterMesh.rotation.z = FlightInput.turnLeft ? 0.12 : (FlightInput.turnRight ? -0.12 : 0);
+
+        // متابعة الكاميرا
+        const camOffset = new THREE.Vector3(0, 4.5, -9).applyAxisAngle(new THREE.Vector3(0, 1, 0), HeliPhysics.rot);
+        camera.position.lerp(HeliPhysics.pos.clone().add(camOffset), 0.1);
+        camera.lookAt(HeliPhysics.pos.clone().add(new THREE.Vector3(0, 1, 0)));
+
+        // تحديث القياسات
+        const altitude = Math.max(0, Math.round(HeliPhysics.pos.y));
+        const currentSpeed = Math.round(HeliPhysics.vel.length() * 120);
+        document.getElementById('flight-telemetry').innerText = `الارتفاع: ${altitude}م | السرعة: ${currentSpeed} كم/س`;
+      }
+
+      // دوران المراوح
+      if (mainRotor && tailRotor) {
+        mainRotor.rotation.y += HeliPhysics.rotorSpeed * 0.9;
+        tailRotor.rotation.x += HeliPhysics.rotorSpeed * 1.2;
+      }
+    }
+
+    function animateScene() {
+      requestAnimationFrame(animateScene);
+      updateFlightPhysics();
+
+      // تحديث أشعة الليزر النشطة
+      for (let i = laserBeams.length - 1; i >= 0; i--) {
+        const beam = laserBeams[i];
+        beam.material.opacity -= 0.04;
+        if (beam.material.opacity <= 0) {
+          scene.remove(beam);
+          laserBeams.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
     }
 
     function onWindowResize() {
@@ -521,587 +821,360 @@
       renderer.setSize(window.innerWidth, window.innerHeight);
     }
 
-    function buildPenthouseFloor() {
-      // أرضية البنتهاوس الفاخرة
-      const floorGeo = new THREE.BoxGeometry(45, 1, 35);
-      const floorMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.2, metalness: 0.8 });
-      const floor = new THREE.Mesh(floorGeo, floorMat);
-      floor.position.y = -0.5;
-      floor.receiveShadow = true;
-      scene.add(floor);
-
-      // مهبط الهليكوبتر (Helipad)
-      const padGeo = new THREE.CylinderGeometry(6, 6, 0.2, 32);
-      const padMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5 });
-      const pad = new THREE.Mesh(padGeo, padMat);
-      pad.position.set(18, 0.1, -10);
-      scene.add(pad);
-
-      // حلقة صفراء مضيئة للمهبط
-      const ringGeo = new THREE.RingGeometry(5.2, 5.6, 32);
-      const ringMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide });
-      const ring = new THREE.Mesh(ringGeo, ringMat);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.set(18, 0.22, -10);
-      scene.add(ring);
-
-      // درابزين زجاجي محيط
-      const glassGeo = new THREE.BoxGeometry(44.8, 2, 0.2);
-      const glassMat = new THREE.MeshPhysicalMaterial({
-        color: 0x38bdf8,
-        transparent: true,
-        opacity: 0.35,
-        roughness: 0.1,
-        transmission: 0.9
-      });
-      const railFront = new THREE.Mesh(glassGeo, glassMat);
-      railFront.position.set(0, 1, 17.4);
-      scene.add(railFront);
-    }
-
-    function buildCitySkyline() {
-      const cityGroup = new THREE.Group();
-      const buildingGeo = new THREE.BoxGeometry(1, 1, 1);
-      
-      for (let i = 0; i < 70; i++) {
-        const h = 25 + Math.random() * 65;
-        const w = 8 + Math.random() * 12;
-        const d = 8 + Math.random() * 12;
-        const buildingMat = new THREE.MeshStandardMaterial({
-          color: Math.random() > 0.4 ? 0x091122 : 0x020617,
-          roughness: 0.4,
-          metalness: 0.6
-        });
-        const building = new THREE.Mesh(buildingGeo, buildingMat);
-        
-        const angle = Math.random() * Math.PI * 2;
-        const radius = 45 + Math.random() * 65;
-        building.position.set(Math.cos(angle) * radius, h / 2 - 25, Math.sin(angle) * radius);
-        building.scale.set(w, h, d);
-        cityGroup.add(building);
-      }
-      scene.add(cityGroup);
-    }
-
-    function buildHelicopter() {
-      heliGroup = new THREE.Group();
-
-      // جسم الهليكوبتر الرئيسي
-      const bodyGeo = new THREE.BoxGeometry(2.4, 1.8, 5);
-      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xd97706, metalness: 0.85, roughness: 0.2 });
-      const body = new THREE.Mesh(bodyGeo, bodyMat);
-      heliGroup.add(body);
-
-      // زجاج قمرة القيادة
-      const glassGeo = new THREE.BoxGeometry(2.1, 1.2, 1.8);
-      const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.1, metalness: 0.9 });
-      const cockpit = new THREE.Mesh(glassGeo, glassMat);
-      cockpit.position.set(0, 0.2, 2);
-      heliGroup.add(cockpit);
-
-      // ذيل الهليكوبتر
-      const tailGeo = new THREE.CylinderGeometry(0.3, 0.45, 4.5);
-      const tail = new THREE.Mesh(tailGeo, bodyMat);
-      tail.rotation.x = Math.PI / 2;
-      tail.position.set(0, 0.4, -4);
-      heliGroup.add(tail);
-
-      // المروحة الرئيسية
-      const rotorGeo = new THREE.BoxGeometry(8.5, 0.08, 0.4);
-      const rotorMat = new THREE.MeshStandardMaterial({ color: 0x111827, metalness: 0.9 });
-      heliMainRotor = new THREE.Mesh(rotorGeo, rotorMat);
-      heliMainRotor.position.set(0, 1.2, 0.2);
-      heliGroup.add(heliMainRotor);
-
-      // المروحة الخلفية
-      const tailRotorGeo = new THREE.BoxGeometry(0.08, 1.6, 0.25);
-      heliTailRotor = new THREE.Mesh(tailRotorGeo, rotorMat);
-      heliTailRotor.position.set(0.4, 0.8, -6.1);
-      heliGroup.add(heliTailRotor);
-
-      // زلاجات الهبوط
-      const skidGeo = new THREE.CylinderGeometry(0.08, 0.08, 4.2);
-      const skidMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.9 });
-      const skidLeft = new THREE.Mesh(skidGeo, skidMat);
-      skidLeft.rotation.x = Math.PI / 2;
-      skidLeft.position.set(-1.1, -1.1, 0);
-      const skidRight = skidLeft.clone();
-      skidRight.position.x = 1.1;
-      heliGroup.add(skidLeft);
-      heliGroup.add(skidRight);
-
-      heliGroup.position.set(18, 1.3, -10);
-      scene.add(heliGroup);
-    }
-
-    function buildDrones() {
-      for (let i = 0; i < 3; i++) {
-        const drone = new THREE.Group();
-        const coreGeo = new THREE.SphereGeometry(0.6, 16, 16);
-        const coreMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.8 });
-        const core = new THREE.Mesh(coreGeo, coreMat);
-        drone.add(core);
-
-        const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(1.2, 0.06, 8, 24),
-          new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
-        );
-        ring.rotation.x = Math.PI / 2;
-        drone.add(ring);
-
-        drone.position.set(Math.sin(i * 2) * 20, 12 + i * 3, Math.cos(i * 2) * 20);
-        dronesGroup.push({ mesh: drone, angle: i * 2.1, speed: 0.015 + i * 0.005 });
-        scene.add(drone);
-      }
-    }
-
-    function buildTurrets() {
-      const turretPositions = [
-        [-20, 1, -15],
-        [-20, 1, 15],
-        [20, 1, 15]
-      ];
-      turretPositions.forEach(pos => {
-        const turret = new THREE.Group();
-        const base = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.5, 1.2, 16), new THREE.MeshStandardMaterial({ color: 0x334155 }));
-        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.25, 2.2, 12), new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.9 }));
-        barrel.rotation.x = Math.PI / 3;
-        barrel.position.set(0, 0.8, 0.7);
-        turret.add(base);
-        turret.add(barrel);
-        turret.position.set(pos[0], pos[1], pos[2]);
-        scene.add(turret);
-      });
-    }
-
     /*************************************************************************
-     * 5. منطق قيادة الهليكوبتر وحركة المشهد (Game Loop)
+     * 5. قيادة الهليكوبتر والانتقال السريع
      *************************************************************************/
-    let heliSpeed = 0;
-    let heliRotY = 0;
-
     function startHelicopterFlight() {
       GameState.isFlying = true;
-      document.getElementById('flight-controls-hud').classList.remove('hidden');
-      document.getElementById('main-hud').classList.add('hidden');
-      document.getElementById('teleport-panel').classList.add('hidden');
       closeDrawer();
-      AudioEngine.startHeliSound();
-      showCashPopup('تم تشغيل محرك الهليكوبتر 🚁', window.innerWidth / 2, window.innerHeight / 2);
+      document.getElementById('flight-controls-hud').classList.remove('hidden');
+      AudioEngine.startHeliLoop();
+      showPopup('🚁 تم تفعيل وضع الطيران! استمتع بالجولة الجوية');
     }
 
     function exitHelicopterFlight() {
       GameState.isFlying = false;
       document.getElementById('flight-controls-hud').classList.add('hidden');
-      document.getElementById('main-hud').classList.remove('hidden');
-      document.getElementById('teleport-panel').classList.remove('hidden');
-      AudioEngine.stopHeliSound();
-
-      // إعادة الهليكوبتر للمهبط تدريجياً
-      heliGroup.position.set(18, 1.3, -10);
-      heliGroup.rotation.set(0, 0, 0);
+      AudioEngine.stopHeliLoop();
       teleportCamera(18, 8, -10);
-    }
-
-    function updateHelicopterFlight() {
-      if (!GameState.isFlying) {
-        heliMainRotor.rotation.y += 0.05;
-        heliTailRotor.rotation.x += 0.08;
-        return;
-      }
-
-      // دوران المراوح السريع
-      heliMainRotor.rotation.y += 0.55;
-      heliTailRotor.rotation.x += 0.65;
-
-      // دوران الاتجاه
-      if (FlightInput.turnLeft) heliGroup.rotation.y += 0.035;
-      if (FlightInput.turnRight) heliGroup.rotation.y -= 0.035;
-
-      // الحركة للأمام والخلف
-      if (FlightInput.forward) heliSpeed = Math.min(heliSpeed + 0.02, 0.7);
-      else if (FlightInput.backward) heliSpeed = Math.max(heliSpeed - 0.02, -0.3);
-      else heliSpeed *= 0.95;
-
-      const forwardVec = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(0, 1, 0), heliGroup.rotation.y);
-      heliGroup.position.addScaledVector(forwardVec, heliSpeed);
-
-      // الصعود والهبوط
-      if (FlightInput.ascend) heliGroup.position.y += 0.25;
-      if (FlightInput.descend && heliGroup.position.y > 1.3) heliGroup.position.y -= 0.25;
-
-      // تمييل المروحية مع الحركة
-      heliGroup.rotation.x = FlightInput.forward ? 0.15 : (FlightInput.backward ? -0.12 : 0);
-
-      // تحديث شاشة القيادة
-      const alt = Math.round(heliGroup.position.y + 20);
-      const kmh = Math.round(Math.abs(heliSpeed) * 180);
-      document.getElementById('flight-telemetry').innerText = `الارتفاع: ${alt}م | السرعة: ${kmh} كم/س`;
-
-      // كاميرا المتابعة السينمائية
-      const camOffset = new THREE.Vector3(0, 4, -12).applyAxisAngle(new THREE.Vector3(0, 1, 0), heliGroup.rotation.y);
-      camera.position.lerp(heliGroup.position.clone().add(camOffset), 0.1);
-      camera.lookAt(heliGroup.position.clone().add(new THREE.Vector3(0, 1, 5)));
-    }
-
-    function animate() {
-      requestAnimationFrame(animate);
-
-      updateHelicopterFlight();
-
-      // حركة الدرونات الدائرية
-      dronesGroup.forEach(d => {
-        d.angle += d.speed;
-        d.mesh.position.x = Math.sin(d.angle) * 24;
-        d.mesh.position.z = Math.cos(d.angle) * 24;
-      });
-
-      // إزالة وميض الليزر المؤقت
-      if (laserBeams.length > 0) {
-        laserBeams.forEach(b => scene.remove(b));
-        laserBeams = [];
-      }
-
-      renderer.render(scene, camera);
-    }
-
-    /*************************************************************************
-     * 6. نظام الليزر والدفاعات التلقائية
-     *************************************************************************/
-    function fireDefenseLaser() {
-      AudioEngine.laser();
-      const laserGeo = new THREE.CylinderGeometry(0.12, 0.12, 45);
-      const laserMat = new THREE.MeshBasicMaterial({ color: 0xef4444 });
-      const beam = new THREE.Mesh(laserGeo, laserMat);
-      beam.position.set(-15, 6, 0);
-      beam.rotation.z = Math.PI / 2.8;
-      scene.add(beam);
-      laserBeams.push(beam);
-
-      showCashPopup('⚡ تم تشغيل نبضة ليزر دفاعية!', window.innerWidth / 2, window.innerHeight / 2 - 50);
-    }
-
-    function buyDefense(id) {
-      const def = GameState.defenses.find(d => d.id === id);
-      if (!def || def.active) return;
-      if (GameState.cash >= def.cost) {
-        GameState.cash -= def.cost;
-        def.active = true;
-        GameState.defenseScore = Math.min(100, GameState.defenseScore + def.bonus);
-        AudioEngine.cash();
-        updateHUD();
-        renderDefensesList();
-        fireDefenseLaser();
-      } else {
-        alert('الرصيد المالي غير كافٍ لتثبيت هذا النظام الدفاعي!');
-      }
-    }
-
-    /*************************************************************************
-     * 7. نظام العقارات والدخل السلبي (Real Estate)
-     *************************************************************************/
-    function buyProperty(id) {
-      const prop = GameState.properties.find(p => p.id === id);
-      if (!prop || prop.owned) return;
-      if (GameState.cash >= prop.cost) {
-        GameState.cash -= prop.cost;
-        prop.owned = true;
-        GameState.passiveIncome += prop.income;
-        AudioEngine.cash();
-        updateHUD();
-        renderRealEstateList();
-        showCashPopup(`+${prop.name}`, window.innerWidth / 2, window.innerHeight / 2);
-      } else {
-        alert('الرصيد غير كافٍ لشراء هذا العقار الاستثماري!');
-      }
-    }
-
-    // تدفق الأرباح التلقائي كل ثانية
-    setInterval(() => {
-      if (GameState.passiveIncome > 0) {
-        GameState.cash += GameState.passiveIncome;
-        updateHUD();
-      }
-    }, 1000);
-
-    /*************************************************************************
-     * 8. المزاد، السطو، والعصابات
-     *************************************************************************/
-    function placeBid(amount) {
-      if (GameState.cash < amount) {
-        alert('لا تملك سيولة كافية للمزايدة!');
-        return;
-      }
-      GameState.cash -= amount;
-      GameState.auction.currentBid += amount;
-      GameState.auction.highBidder = 'أنت (الزعيم مروان)';
-      GameState.auction.timer = 15;
-      AudioEngine.cash();
-      updateAuctionUI();
-      updateHUD();
-      showCashPopup(`+$${amount.toLocaleString()}`, window.innerWidth / 2, window.innerHeight / 2 - 40);
-    }
-
-    function runHeist(id) {
-      const heist = GameState.heists.find(h => h.id === id);
-      if (!heist) return;
-
-      // أمان أسطول الدرونات يقلل نسبة المخاطرة بنسبة 15%
-      const finalRisk = Math.max(10, heist.risk - 15);
-      const isSuccess = Math.random() * 100 > finalRisk;
-
-      if (isSuccess) {
-        GameState.cash += heist.reward;
-        AudioEngine.cash();
-        showCashPopup(`+$${heist.reward.toLocaleString()}`, window.innerWidth / 2, window.innerHeight / 2);
-        alert(`نجحت عملية السطو على (${heist.name}) وتم تحويل الأرباح لخزنتك!`);
-      } else {
-        AudioEngine.alarm();
-        flashAlarm();
-        alert(`أطلقت أجهزة الإنذار صفاراتها أثناء السطو! انسحب الفريق لتفادي الاعتقال.`);
-      }
-      updateHUD();
-    }
-
-    function engageSyndicate(id) {
-      const syn = GameState.syndicates.find(s => s.id === id);
-      if (!syn) return;
-
-      fireDefenseLaser();
-      // نسبة الفوز تعتمد على درجة الدفاع الإجمالية
-      const success = (GameState.defenseScore + Math.random() * 30) > 50;
-
-      if (success) {
-        GameState.cash += syn.bounty;
-        AudioEngine.cash();
-        alert(`تم دحر واعتراض هجوم (${syn.name}) والاستيلاء على شحنتهم بقيمة $${syn.bounty.toLocaleString()}!`);
-      } else {
-        AudioEngine.alarm();
-        flashAlarm();
-        alert(`تمكنت العصابة من إلحاق أضرار بالدفاعات الخارجية قبل انسحابهم!`);
-      }
-      updateHUD();
-    }
-
-    function upgradeCar(id, type) {
-      const car = GameState.cars.find(c => c.id === id);
-      if (!car) return;
-      const upgradeCost = 35000;
-      if (GameState.cash >= upgradeCost) {
-        GameState.cash -= upgradeCost;
-        if (type === 'turbo') car.turbo++;
-        if (type === 'nitro') car.nitro++;
-        car.speed += 12;
-        AudioEngine.revCar();
-        updateHUD();
-        renderGarageList();
-        showCashPopup('+12 كم/س 🚀', window.innerWidth / 2, window.innerHeight / 2);
-      } else {
-        alert('لا تملك رصيداً كافياً لترقية هذه السيارة!');
-      }
-    }
-
-    /*************************************************************************
-     * 9. واجهة المستخدم وتحديث القوائم (DOM & RENDER)
-     *************************************************************************/
-    function updateHUD() {
-      document.getElementById('hud-cash').innerText = `$${GameState.cash.toLocaleString()}`;
-      document.getElementById('hud-passive').innerText = `+$${GameState.passiveIncome.toLocaleString()} /ث`;
-      document.getElementById('hud-defense').innerText = `أمان: ${GameState.defenseScore}% | ${GameState.drones} طائرات مسح`;
-    }
-
-    function renderRealEstateList() {
-      const container = document.getElementById('realestate-list');
-      container.innerHTML = GameState.properties.map(p => `
-        <div class="glass-ultra p-3.5 rounded-2xl border ${p.owned ? 'border-emerald-500/50 bg-emerald-950/20' : 'border-slate-700'} flex flex-col justify-between">
-          <div>
-            <div class="text-2xl mb-1">${p.icon}</div>
-            <h4 class="font-black text-sm text-slate-100">${p.name}</h4>
-            <div class="text-xs text-emerald-400 font-bold mt-1">عائد: +$${p.income.toLocaleString()} /ثانية</div>
-          </div>
-          <button onclick="buyProperty('${p.id}')" ${p.owned ? 'disabled' : ''} class="mt-3 ${p.owned ? 'bg-slate-800 text-slate-500' : 'gold-shimmer'} py-2 rounded-xl text-xs font-black transition">
-            ${p.owned ? 'تم التملك ✅' : `شراء ($${p.cost.toLocaleString()})`}
-          </button>
-        </div>
-      `).join('');
-    }
-
-    function renderDefensesList() {
-      const container = document.getElementById('defenses-list');
-      container.innerHTML = GameState.defenses.map(d => `
-        <div class="glass-ultra p-3 rounded-2xl border ${d.active ? 'border-amber-500/50' : 'border-slate-700'} flex flex-col justify-between">
-          <div>
-            <span class="text-xl">🛡️</span>
-            <h4 class="font-bold text-xs text-slate-100 mt-1">${d.name}</h4>
-            <span class="text-[10px] text-amber-300 font-bold block mt-0.5">+${d.bonus}% قوة ردع</span>
-          </div>
-          <button onclick="buyDefense('${d.id}')" ${d.active ? 'disabled' : ''} class="mt-2.5 ${d.active ? 'bg-slate-800 text-slate-500' : 'gold-shimmer'} py-1.5 rounded-xl text-[11px] font-black transition">
-            ${d.active ? 'مُفعّل بالكامل' : `تثبيت ($${d.cost.toLocaleString()})`}
-          </button>
-        </div>
-      `).join('');
-    }
-
-    function renderHeistsList() {
-      const container = document.getElementById('heists-list');
-      container.innerHTML = GameState.heists.map(h => `
-        <div class="glass-ultra p-3.5 rounded-2xl border border-rose-500/20 flex flex-col justify-between">
-          <div>
-            <div class="text-2xl mb-1">${h.icon}</div>
-            <h4 class="font-black text-sm text-slate-100">${h.name}</h4>
-            <div class="text-xs text-emerald-400 font-bold mt-1">الغنيمة: $${h.reward.toLocaleString()}</div>
-          </div>
-          <button onclick="runHeist('${h.id}')" class="mt-3 crimson-btn py-2 rounded-xl text-xs font-black transition active:scale-95">
-            بدء الاقتحام
-          </button>
-        </div>
-      `).join('');
-    }
-
-    function renderGarageList() {
-      const container = document.getElementById('garage-cars-list');
-      container.innerHTML = GameState.cars.map(c => `
-        <div class="glass-ultra p-3 rounded-2xl border border-sky-500/20 flex flex-col justify-between">
-          <div>
-            <div class="text-xl">🏎️</div>
-            <h4 class="font-bold text-xs text-slate-100 mt-1">${c.name}</h4>
-            <div class="text-[11px] text-sky-400 font-bold mt-0.5">السرعة: ${c.speed} كم/س</div>
-          </div>
-          <div class="grid grid-cols-2 gap-1.5 mt-2.5">
-            <button onclick="upgradeCar('${c.id}', 'turbo')" class="py-1.5 rounded-lg bg-sky-600/40 hover:bg-sky-600/60 border border-sky-400/30 text-[10px] font-black text-sky-200">
-              توربو (L${c.turbo})
-            </button>
-            <button onclick="upgradeCar('${c.id}', 'nitro')" class="py-1.5 rounded-lg bg-amber-600/40 hover:bg-amber-600/60 border border-amber-400/30 text-[10px] font-black text-amber-200">
-              نيترو (L${c.nitro})
-            </button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function renderSyndicatesList() {
-      const container = document.getElementById('syndicates-list');
-      container.innerHTML = GameState.syndicates.map(s => `
-        <div class="glass-ultra p-3.5 rounded-2xl border border-rose-500/20 flex flex-col justify-between">
-          <div>
-            <div class="text-2xl mb-1">${s.icon}</div>
-            <h4 class="font-black text-sm text-slate-100">${s.name}</h4>
-            <span class="text-xs text-rose-400 font-bold block mt-1">المكافأة: $${s.bounty.toLocaleString()}</span>
-          </div>
-          <button onclick="engageSyndicate('${s.id}')" class="mt-3 crimson-btn py-2 rounded-xl text-xs font-black transition active:scale-95">
-            شن هجوم مضاد
-          </button>
-        </div>
-      `).join('');
-    }
-
-    function updateAuctionUI() {
-      document.getElementById('current-bid-val').innerText = `$${GameState.auction.currentBid.toLocaleString()}`;
-      document.getElementById('current-bidder').innerText = GameState.auction.highBidder;
-      document.getElementById('auction-timer').innerText = GameState.auction.timer;
-    }
-
-    function switchTab(tabId) {
-      document.querySelectorAll('.drawer-content').forEach(el => el.classList.add('hidden'));
-      const activeTab = document.getElementById(`tab-${tabId}`);
-      if (activeTab) activeTab.classList.remove('hidden');
-
-      const drawer = document.getElementById('drawer-panel');
-      drawer.classList.remove('hidden');
-      document.getElementById('btn-close-drawer').classList.remove('hidden');
-
-      if (tabId === 'realestate') renderRealEstateList();
-      if (tabId === 'defenses') renderDefensesList();
-      if (tabId === 'heists') renderHeistsList();
-      if (tabId === 'garage') renderGarageList();
-      if (tabId === 'syndicates') renderSyndicatesList();
-    }
-
-    function closeDrawer() {
-      document.getElementById('drawer-panel').classList.add('hidden');
-      document.getElementById('btn-close-drawer').classList.add('hidden');
-    }
-
-    function toggleDayNight() {
-      GameState.isNight = !GameState.isNight;
-      document.getElementById('day-icon').innerText = GameState.isNight ? '🌙' : '☀️';
-      scene.background.set(GameState.isNight ? 0x020617 : 0x38bdf8);
-      scene.fog.color.set(GameState.isNight ? 0x020617 : 0xbae6fd);
-      ambientLight.color.set(GameState.isNight ? 0x38bdf8 : 0xffffff);
-      ambientLight.intensity = GameState.isNight ? 0.4 : 0.85;
-      dirLight.intensity = GameState.isNight ? 0.8 : 1.4;
+      showPopup('🛬 تم الهبوط بأمان في مهبط البنتهاوس');
     }
 
     function teleportCamera(x, y, z) {
       if (GameState.isFlying) exitHelicopterFlight();
-      camera.position.set(x, y, z);
-      camera.lookAt(0, 2, 0);
+      camera.position.set(x, y + 4, z + 8);
+      camera.lookAt(x, y, z);
     }
 
-    function flashAlarm() {
-      const overlay = document.getElementById('alarm-overlay');
-      overlay.className = 'fixed inset-0 pointer-events-none z-20 bg-rose-600/40 transition-colors duration-300';
+    function toggleDayNight() {
+      GameState.isDay = !GameState.isDay;
+      document.getElementById('day-icon').innerText = GameState.isDay ? '☀️' : '🌙';
+      if (GameState.isDay) {
+        scene.background.setHex(0x38bdf8);
+        scene.fog.color.setHex(0x38bdf8);
+        ambientLight.intensity = 0.8;
+        dirLight.intensity = 1.8;
+      } else {
+        scene.background.setHex(0x020617);
+        scene.fog.color.setHex(0x020617);
+        ambientLight.intensity = 0.35;
+        dirLight.intensity = 1.2;
+      }
+    }
+
+    /*************************************************************************
+     * 6. نظام الدفاعات الليزرية التفاعلية
+     *************************************************************************/
+    function fireDefenseLaser() {
+      AudioEngine.laser();
+      
+      const startP = new THREE.Vector3(-22, 2.7, -16);
+      const targetP = new THREE.Vector3(
+        (Math.random() - 0.5) * 50,
+        10 + Math.random() * 15,
+        (Math.random() - 0.5) * 50
+      );
+
+      const points = [startP, targetP];
+      const geo = new THREE.BufferGeometry().setFromPoints(points);
+      const mat = new THREE.LineBasicMaterial({ color: 0xf43f5e, linewidth: 3, transparent: true, opacity: 1 });
+      const laserLine = new THREE.Line(geo, mat);
+      scene.add(laserLine);
+      laserBeams.push(laserLine);
+
+      showPopup('⚡ تم إطلاق مدفع الليزر المداري بنجاح!');
+    }
+
+    /*************************************************************************
+     * 7. نظام الدخل السلبي وإدارة العقارات
+     *************************************************************************/
+    function startPassiveIncomeTimer() {
+      setInterval(() => {
+        if (GameState.passiveIncomeRate > 0) {
+          GameState.cash += GameState.passiveIncomeRate;
+          updateHUD();
+        }
+      }, 1000);
+    }
+
+    function buyRealEstate(index) {
+      const prop = RealEstateDB[index];
+      if (GameState.cash >= prop.cost) {
+        GameState.cash -= prop.cost;
+        prop.owned++;
+        GameState.passiveIncomeRate += prop.income;
+        prop.cost = Math.round(prop.cost * 1.18);
+        AudioEngine.cash();
+        updateHUD();
+        renderRealEstate();
+        showPopup(`🏢 مبارك! تم الاستحواذ على ${prop.name}`);
+      } else {
+        AudioEngine.alarm();
+        showPopup('❌ الرصيد غير كافٍ لإتمام الصفقة العقارية!');
+      }
+    }
+
+    function upgradeDefense(index) {
+      const def = DefensesDB[index];
+      if (GameState.cash >= def.cost) {
+        GameState.cash -= def.cost;
+        def.level++;
+        GameState.securityLevel = Math.min(100, GameState.securityLevel + 12);
+        def.cost = Math.round(def.cost * 1.25);
+        AudioEngine.cash();
+        updateHUD();
+        renderDefenses();
+        showPopup(`🛡️ تم تعزيز ${def.name} إلى المستوى ${def.level}`);
+      } else {
+        AudioEngine.alarm();
+        showPopup('❌ الرصيد غير كافٍ لترقية الأنظمة الدفاعية!');
+      }
+    }
+
+    function launchHeist(index) {
+      const heist = HeistsDB[index];
+      const winRate = Math.min(0.85, (GameState.securityLevel / 100) + 0.2);
+      if (Math.random() < winRate) {
+        GameState.cash += heist.reward;
+        AudioEngine.cash();
+        showPopup(`🚨 نجحت العملية! غنمت ${formatMoney(heist.reward)}`);
+      } else {
+        const penalty = Math.round(heist.reward * 0.15);
+        GameState.cash = Math.max(0, GameState.cash - penalty);
+        AudioEngine.alarm();
+        triggerAlarmVisual();
+        showPopup(`🚨 كشفت أجهزة الإنذار العملية! خسرت ${formatMoney(penalty)}`);
+      }
+      updateHUD();
+    }
+
+    function raidSyndicate(index) {
+      const syn = SyndicatesDB[index];
+      fireDefenseLaser();
       setTimeout(() => {
-        overlay.className = 'fixed inset-0 pointer-events-none z-20 bg-rose-600/0 transition-colors duration-300';
-      }, 400);
+        GameState.cash += syn.bounty;
+        AudioEngine.cash();
+        updateHUD();
+        showPopup(`⚔️ تم تدمير وكر ${syn.name}! الغنيمة: ${formatMoney(syn.bounty)}`);
+      }, 300);
     }
 
-    function showCashPopup(text, x, y) {
-      const popup = document.createElement('div');
-      popup.className = 'cash-popup text-emerald-400 text-lg sm:text-xl font-black';
-      popup.style.left = `${x}px`;
-      popup.style.top = `${y}px`;
-      popup.innerText = text;
-      document.getElementById('popups-container').appendChild(popup);
-      setTimeout(() => popup.remove(), 1200);
+    /*************************************************************************
+     * 8. نظام المزادات الفنية الحية
+     *************************************************************************/
+    let auctionTimer = 15;
+    let auctionBid = 120000;
+    let auctionInterval = null;
+
+    function initAuctionSystem() {
+      drawAuctionArtwork();
+      if (auctionInterval) clearInterval(auctionInterval);
+      auctionInterval = setInterval(() => {
+        auctionTimer--;
+        if (auctionTimer <= 0) {
+          auctionTimer = 18;
+          auctionBid = Math.round(auctionBid * 0.7);
+          drawAuctionArtwork();
+        }
+        document.getElementById('auction-timer').innerText = auctionTimer;
+      }, 1000);
     }
 
-    function drawProceduralPainting() {
+    function drawAuctionArtwork() {
       const canvas = document.getElementById('auction-canvas');
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
       grad.addColorStop(0, '#1e1b4b');
-      grad.addColorStop(0.5, '#7c2d12');
-      grad.addColorStop(1, '#0f172a');
+      grad.addColorStop(0.5, '#431407');
+      grad.addColorStop(1, '#020617');
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      for (let i = 0; i < 25; i++) {
-        ctx.fillStyle = `rgba(245, 158, 11, ${Math.random() * 0.4 + 0.1})`;
+      ctx.fillStyle = '#f59e0b';
+      for (let i = 0; i < 8; i++) {
         ctx.beginPath();
-        ctx.arc(Math.random() * canvas.width, Math.random() * canvas.height, Math.random() * 35, 0, Math.PI * 2);
+        ctx.arc(40 + i * 30, 90 + Math.sin(i) * 35, 12 + Math.cos(i) * 6, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // تشغيل محاكاة المزاد التلقائية
-    setInterval(() => {
-      if (GameState.auction.timer > 1) {
-        GameState.auction.timer--;
-        document.getElementById('auction-timer').innerText = GameState.auction.timer;
+    function placeBid(amount) {
+      if (GameState.cash >= amount) {
+        GameState.cash -= amount;
+        auctionBid += amount;
+        document.getElementById('current-bid-val').innerText = formatMoney(auctionBid);
+        document.getElementById('current-bidder').innerText = 'أنت (المتصدر) 👑';
+        AudioEngine.cash();
+        updateHUD();
+        showPopup('🔨 تم رفع المزايدة بنجاح!');
       } else {
-        GameState.auction.timer = 15;
-        // مزايد وهمي يرفع السعر إذا لم يكن اللاعب هو المتصدر
-        if (Math.random() > 0.4 && GameState.auction.highBidder.includes('مروان')) {
-          GameState.auction.currentBid += 20000;
-          GameState.auction.highBidder = 'اللورد روتشيلد';
-          updateAuctionUI();
-        }
+        AudioEngine.alarm();
+        showPopup('❌ الرصيد لا يكفي للمزايدة!');
       }
-    }, 1000);
+    }
 
     /*************************************************************************
-     * 10. بدء التشغيل (Init)
+     * 9. واجهات المستخدم والتنقل (UI Renderers)
      *************************************************************************/
-    window.addEventListener('DOMContentLoaded', () => {
-      init3D();
-      animate();
-      updateHUD();
-      drawProceduralPainting();
-      renderRealEstateList();
-      renderDefensesList();
-    });
+    function formatMoney(num) {
+      return '$' + num.toLocaleString('en-US');
+    }
+
+    function updateHUD() {
+      document.getElementById('hud-cash').innerText = formatMoney(GameState.cash);
+      document.getElementById('hud-passive').innerText = `+${formatMoney(GameState.passiveIncomeRate)} /ث`;
+      document.getElementById('hud-defense').innerText = `أمان: ${GameState.securityLevel}% | أبراج ليزر`;
+    }
+
+    function showPopup(text) {
+      const container = document.getElementById('popups-container');
+      const pop = document.createElement('div');
+      pop.className = 'cash-popup text-amber-300 text-sm sm:text-base left-1/2 top-1/2';
+      pop.innerText = text;
+      container.appendChild(pop);
+      setTimeout(() => pop.remove(), 1200);
+    }
+
+    function triggerAlarmVisual() {
+      const alarm = document.getElementById('alarm-overlay');
+      alarm.classList.remove('bg-rose-600/0');
+      alarm.classList.add('bg-rose-600/30');
+      setTimeout(() => {
+        alarm.classList.remove('bg-rose-600/30');
+        alarm.classList.add('bg-rose-600/0');
+      }, 500);
+    }
+
+    function switchTab(tabId) {
+      const drawer = document.getElementById('drawer-panel');
+      const closeBtn = document.getElementById('btn-close-drawer');
+
+      if (GameState.activeTab === tabId) {
+        closeDrawer();
+        return;
+      }
+
+      GameState.activeTab = tabId;
+      drawer.classList.remove('hidden');
+      closeBtn.classList.remove('hidden');
+
+      document.querySelectorAll('.drawer-content').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`tab-${tabId}`);
+      if (target) target.classList.remove('hidden');
+
+      renderAllPanels();
+    }
+
+    function closeDrawer() {
+      GameState.activeTab = null;
+      document.getElementById('drawer-panel').classList.add('hidden');
+      document.getElementById('btn-close-drawer').classList.add('hidden');
+    }
+
+    function renderAllPanels() {
+      renderRealEstate();
+      renderDefenses();
+      renderHeists();
+      renderGarage();
+      renderSyndicates();
+    }
+
+    function renderRealEstate() {
+      const list = document.getElementById('realestate-list');
+      list.innerHTML = RealEstateDB.map((prop, idx) => `
+        <div class="glass-ultra p-3 rounded-2xl border border-sky-500/20 flex flex-col justify-between">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-2xl">${prop.icon}</span>
+            <div>
+              <div class="text-xs font-black text-sky-200">${prop.name}</div>
+              <div class="text-[10px] text-emerald-400 font-bold">+${formatMoney(prop.income)}/ث</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] mt-2 pt-2 border-t border-slate-800">
+            <span class="text-slate-400 font-bold">المملوك: ${prop.owned}</span>
+            <button onclick="buyRealEstate(${idx})" class="px-2.5 py-1 rounded-xl bg-sky-600 hover:bg-sky-500 font-black text-white transition">
+              شراء (${formatMoney(prop.cost)})
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderDefenses() {
+      const list = document.getElementById('defenses-list');
+      list.innerHTML = DefensesDB.map((def, idx) => `
+        <div class="glass-ultra p-3 rounded-2xl border border-amber-500/20 flex flex-col justify-between">
+          <div class="flex items-center gap-2 mb-1">
+            <span class="text-2xl">${def.icon}</span>
+            <div>
+              <div class="text-xs font-black text-amber-200">${def.name}</div>
+              <div class="text-[10px] text-amber-400 font-bold">${def.power}</div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] mt-2 pt-2 border-t border-slate-800">
+            <span class="text-slate-400 font-bold">المستوى: ${def.level}</span>
+            <button onclick="upgradeDefense(${idx})" class="px-2 py-1 rounded-xl bg-amber-600 hover:bg-amber-500 font-black text-white transition">
+              ترقية (${formatMoney(def.cost)})
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderHeists() {
+      const list = document.getElementById('heists-list');
+      list.innerHTML = HeistsDB.map((h, idx) => `
+        <div class="glass-ultra p-3 rounded-2xl border border-rose-500/20 flex flex-col justify-between">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-2xl">${h.icon}</span>
+            <div>
+              <div class="text-xs font-black text-rose-200">${h.name}</div>
+              <div class="text-[10px] text-slate-400">معدل الخطر: ${h.risk}</div>
+            </div>
+          </div>
+          <button onclick="launchHeist(${idx})" class="w-full py-1.5 rounded-xl crimson-btn font-black text-xs transition">
+            تنفيذ السطو (+${formatMoney(h.reward)})
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renderGarage() {
+      const list = document.getElementById('garage-cars-list');
+      list.innerHTML = CarsDB.map(car => `
+        <div class="glass-ultra p-3 rounded-2xl border border-slate-700 flex flex-col items-center text-center">
+          <span class="text-3xl mb-1">${car.icon}</span>
+          <div class="text-xs font-black text-slate-200 mb-1">${car.name}</div>
+          <span class="text-[10px] px-2 py-0.5 rounded-md ${car.owned ? 'bg-emerald-500/20 text-emerald-400' : 'bg-slate-800 text-slate-400'} font-bold">
+            ${car.owned ? 'في الأسطول' : formatMoney(car.cost)}
+          </span>
+        </div>
+      `).join('');
+    }
+
+    function renderSyndicates() {
+      const list = document.getElementById('syndicates-list');
+      list.innerHTML = SyndicatesDB.map((syn, idx) => `
+        <div class="glass-ultra p-3 rounded-2xl border border-rose-500/20 flex flex-col justify-between">
+          <div class="flex items-center gap-2 mb-2">
+            <span class="text-2xl">${syn.icon}</span>
+            <div>
+              <div class="text-xs font-black text-slate-200">${syn.name}</div>
+              <div class="text-[10px] text-rose-400">التهديد: ${syn.threat}</div>
+            </div>
+          </div>
+          <button onclick="raidSyndicate(${idx})" class="w-full py-1.5 rounded-xl bg-rose-600/80 hover:bg-rose-600 font-black text-xs text-white transition">
+            شن غارة (+${formatMoney(syn.bounty)})
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // التهيئة الفورية للمشهد ثلاثي الأبعاد بالخلفية
+    window.onload = () => {
+      initThreeScene();
+    };
   </script>
 </body>
 </html>
